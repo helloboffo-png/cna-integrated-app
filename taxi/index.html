@@ -276,6 +276,57 @@
   .screen { display: none; }
   .screen.active { display: block; }
 
+  /* ---- the save button says it saved ----
+     The answer lands on the thing that was pressed, rather than in a
+     message somewhere else on the screen. */
+  button.primary { transition: background .16s, color .16s; }
+  button.primary.saved { background: #2F7D54; color: #FFFFFF; animation: saved-pulse .36s ease-out; }
+  .saved-mark { display: inline-flex; align-items: center; gap: 8px; }
+  .saved-mark svg {
+    width: 20px; height: 20px; margin: -3px 0; fill: none; stroke: currentColor; stroke-width: 3;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 24; stroke-dashoffset: 24; animation: saved-draw .28s .06s ease-out forwards;
+  }
+  @keyframes saved-draw { to { stroke-dashoffset: 0; } }
+  @keyframes saved-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.03); } }
+
+  /* ---- edit and delete, behind the dots ---- */
+  .rowmenu { position: relative; flex: none; margin: -6px -6px -6px 0; }
+  .rowmenu-dots {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    background: none; border: none; border-radius: 10px; color: var(--ink-soft);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .rowmenu-dots svg { width: 20px; height: 20px; fill: currentColor; }
+  .rowmenu-pop {
+    position: absolute; right: 0; top: calc(100% - 4px); z-index: 5; width: 176px; padding: 5px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .28);
+    transform-origin: calc(100% - 22px) 0; transform: scale(.6); opacity: 0; visibility: hidden;
+    transition: transform .16s cubic-bezier(.2, .9, .3, 1.1), opacity .1s, visibility 0s .16s;
+  }
+  .rowmenu-pop.up { top: auto; bottom: calc(100% - 4px); transform-origin: calc(100% - 22px) 100%; }
+  .rowmenu.open .rowmenu-pop { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+  .rowmenu-pop button {
+    display: block; position: relative; overflow: hidden; width: 100%; height: 44px; padding: 0 12px;
+    font: inherit; font-size: 15px; font-weight: 600; text-align: left; color: var(--ink);
+    background: none; border: none; border-radius: 9px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+    -webkit-user-select: none; user-select: none;
+  }
+  .rowmenu-pop .rowmenu-hold { color: var(--danger); touch-action: none; }
+  .rowmenu-hold::before {
+    content: ""; position: absolute; inset: 0; background: var(--danger); opacity: .22;
+    transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s ease-out;
+  }
+  .rowmenu-hold.down::before { transform: scaleX(1); transition: transform .8s linear; }
+  .rowmenu-hold span { position: relative; }
+  @media (prefers-reduced-motion: reduce) {
+    button.primary, .rowmenu-pop { transition: none; }
+    button.primary.saved { animation: none; }
+    .saved-mark svg { animation: none; stroke-dashoffset: 0; }
+  }
+
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%);
     bottom: calc(76px + env(safe-area-inset-bottom));
@@ -354,7 +405,7 @@
       <button class="secondary" id="cancel-ride" style="width:100%; margin-top:8px; display:none;">Cancel edit</button>
     </div>
 
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.1</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.2</p>
   </section>
 
   <!-- ============ RECEIPTS ============ -->
@@ -500,6 +551,131 @@
     toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
 
+  /* ---------- the save button says it saved ----------
+     The words still go to the hidden status line, so they are read out to
+     anyone not looking at the button. A message already showing there is
+     left alone: that is only ever something going wrong. */
+  function savedFlash(btn, said) {
+    var line = $("toast");
+    if (!line.classList.contains("show")) line.textContent = said;
+    if (!btn.querySelector(".saved-mark")) btn.savedLabel = btn.textContent;
+    clearTimeout(btn.savedTimer);
+    btn.classList.remove("saved");
+    void btn.offsetWidth;                       /* so a second save pulses too */
+    var mark = el("span", "saved-mark");
+    mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
+    mark.appendChild(el("span", null, said));
+    btn.textContent = "";
+    btn.appendChild(mark);
+    btn.classList.add("saved");
+    btn.savedTimer = setTimeout(function () {
+      btn.classList.remove("saved");
+      /* only if nothing has renamed the button in the meantime, which
+         opening an entry to edit does */
+      if (mark.parentNode === btn) btn.textContent = btn.savedLabel;
+    }, 1700);
+  }
+
+  /* ---------- edit and delete, behind the dots ----------
+     Deleting is a press held for most of a second. Letting go early does
+     nothing, so a stray tap can no longer lose anything. Someone whose
+     phone presses buttons for them cannot hold, so that press asks first,
+     the way deleting always used to. */
+  var HOLD_MS = 800;
+  var menuOpen = null;
+  function closeRowMenu() {
+    if (!menuOpen) return;
+    menuOpen.classList.remove("open");
+    menuOpen.firstChild.setAttribute("aria-expanded", "false");
+    menuOpen = null;
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (menuOpen && !menuOpen.contains(e.target)) closeRowMenu();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !menuOpen) return;
+    var dots = menuOpen.firstChild;
+    closeRowMenu();
+    dots.focus();
+  });
+
+  function rowMenu(what, onEdit, onDelete, askFirst) {
+    var box = el("div", "rowmenu");
+    var dots = el("button", "rowmenu-dots");
+    dots.type = "button";
+    dots.setAttribute("aria-label", "Edit or delete " + what);
+    dots.setAttribute("aria-expanded", "false");
+    dots.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+    var pop = el("div", "rowmenu-pop");
+    var edit = el("button", null, "Edit");
+    edit.type = "button";
+    var hold = el("button", "rowmenu-hold");
+    hold.type = "button";
+    var words = el("span", null, "Hold to delete");
+    hold.appendChild(words);
+    pop.appendChild(edit);
+    pop.appendChild(hold);
+    box.appendChild(dots);
+    box.appendChild(pop);
+
+    dots.addEventListener("click", function () {
+      if (menuOpen === box) { closeRowMenu(); return; }
+      closeRowMenu();
+      words.textContent = "Hold to delete";
+      pop.classList.remove("up");
+      /* opens upwards when the tabs at the bottom would cover it */
+      var bar = document.querySelector("nav.tabs");
+      var room = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      var d = dots.getBoundingClientRect();
+      if (d.bottom + d.height * 2.4 > room) pop.classList.add("up");
+      box.classList.add("open");
+      dots.setAttribute("aria-expanded", "true");
+      menuOpen = box;
+    });
+    edit.addEventListener("click", function () { closeRowMenu(); onEdit(); });
+
+    var timer = null, touched = false;
+    function down() {
+      if (timer) return;
+      hold.classList.add("down");
+      timer = setTimeout(function () {
+        timer = null;
+        hold.classList.remove("down");
+        closeRowMenu();
+        onDelete();
+      }, HOLD_MS);
+    }
+    function up() {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      hold.classList.remove("down");
+      words.textContent = "Keep holding";
+    }
+    hold.addEventListener("pointerdown", function (e) {
+      if (!e.isPrimary || e.button > 0) return;
+      touched = true;
+      down();
+    });
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(function (n) {
+      hold.addEventListener(n, up);
+    });
+    hold.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    hold.addEventListener("keydown", function (e) {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      down();
+    });
+    hold.addEventListener("keyup", up);
+    hold.addEventListener("click", function () {
+      if (touched) { touched = false; return; }
+      closeRowMenu();
+      askFirst();
+    });
+    return box;
+  }
+
+
   /* ---------- storage ---------- */
   function defaults() {
     return { schema: 1, rides: [], settings: { theme: "auto" } };
@@ -591,6 +767,12 @@
         backupAt: db.lastBackupAt || null,
         hasData: db.rides.length > 0,
         todo: jobs,
+        /* everything Mark claimed would list for this app, added up, for
+           the headline on the main page */
+        claims: open.length ? [{
+          amount: open.reduce(function (s, r) { return s + r.amount; }, 0),
+          count: open.length
+        }] : [],
         marks: [
           /* go is where a tap on that day's dot lands, on the home
              screen's calendar. A bare #screen in this app's own folder. */
@@ -931,7 +1113,7 @@
       save();
       resetForm();
       renderTodayStatus();
-      toast((existing ? "Updated " : "Saved ") + money(rec.amount) + " fare");
+      savedFlash($("save-ride"), (existing ? "Updated " : "Saved ") + money(rec.amount));
     }
 
     if (formPhoto) {
@@ -1055,10 +1237,7 @@
       if (r.note) bits.push(r.note);
       main.appendChild(el("div", "ride-sub", bits.join(" · ")));
 
-      var acts = el("div", "ride-acts");
-      var edit = el("button", null, "Edit");
-      edit.type = "button";
-      edit.addEventListener("click", function () {
+      function editRide() {
         editingId = r.id;
         formPhoto = null;
         formPhotoHas = !!r.photo;
@@ -1072,33 +1251,29 @@
         renderPhotoSlot();
         switchTab("screen-log");
         toast("Editing " + money(r.amount) + " on " + fmt(r.date));
-      });
-
-      var del = el("button", "danger", "Delete");
-      del.type = "button";
-      del.addEventListener("click", function () {
+      }
+      function deleteRide() {
+        var i = db.rides.indexOf(r);
+        if (i !== -1) db.rides.splice(i, 1);
+        if (r.photo) photoDel(r.id);
+        if (editingId === r.id) resetForm();
+        save();
+        renderList();
+        renderTodayStatus();
+        toast("Deleted");
+      }
+      var menu = rowMenu(money(r.amount) + " on " + fmt(r.date), editRide, deleteRide, function () {
         confirmDialog({
           title: "Delete this ride?",
           message: "Delete the " + money(r.amount) + " fare from " + fmt(r.date) +
                    "? The screenshot goes with it. This can't be undone.",
           confirmLabel: "Delete",
-          onConfirm: function () {
-            var i = db.rides.indexOf(r);
-            if (i !== -1) db.rides.splice(i, 1);
-            if (r.photo) photoDel(r.id);
-            if (editingId === r.id) resetForm();
-            save();
-            renderList();
-            renderTodayStatus();
-            toast("Deleted");
-          }
+          onConfirm: deleteRide
         });
       });
 
-      acts.appendChild(edit);
-      acts.appendChild(del);
-      main.appendChild(acts);
       row.appendChild(main);
+      row.appendChild(menu);
       list.appendChild(row);
     });
   }

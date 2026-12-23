@@ -278,7 +278,7 @@
       try {
         dayEl.textContent = now.toLocaleDateString(undefined, { weekday: "long" });
         dateEl.textContent = now.toLocaleDateString(undefined, {
-          day: "numeric", month: "long", year: "numeric"
+          day: "numeric", month: "long"
         });
       } catch (e) {
         dayEl.textContent = "";
@@ -325,53 +325,33 @@
         out.push({
           value: String(item.value).slice(0, 12),
           label: String(item.label || "").slice(0, 22),
+          app: app.id,
+          key: String(item.key || ""),
           alert: !!item.alert,
           weight: typeof item.weight === "number" && isFinite(item.weight) ? item.weight : 0,
           go: go
         });
       });
     });
-    /* ordered by the weight each app gave its figure, never by the value,
-       so a figure never moves as its number changes */
-    out.sort(function (a, b) { return b.weight - a.weight; });
-    return out;
+    /* One app's figures stay together, hours beside what they are worth,
+       and within that by the weight the app gave each. Never by the
+       value, so a figure never moves as its number changes. */
+    var top = {};
+    out.forEach(function (f) { top[f.app] = Math.max(top[f.app] || 0, f.weight); });
+    out.sort(function (a, b) { return top[b.app] - top[a.app] || b.weight - a.weight; });
+    /* what is waiting to be claimed is the headline, and the same money
+       twice on one screen reads as two lots of it */
+    return out.filter(function (f) {
+      return f.key !== "older" && f.app !== "taxi" && f.app !== "off";
+    });
   }
 
-  function initStrip() {
-    var box = document.getElementById("cna-strip");
-    if (!box) return;
-
-    function paint() {
-      var figures = readCards();
-      box.textContent = "";
-      if (!figures.length) return;
-
-      /* three at full size, the rest smaller underneath */
-      [figures.slice(0, 3), figures.slice(3)].forEach(function (group) {
-        if (!group.length) return;
-        var row = document.createElement("div");
-        row.className = "cna-strip-row";
-        group.forEach(function (f) {
-          var cell = document.createElement(f.go ? "a" : "div");
-          cell.className = "cna-fig" + (f.alert ? " cna-fig-hot" : "");
-          if (f.go) cell.setAttribute("href", f.go);
-
-          var n = document.createElement("span");
-          n.className = "cna-fig-n";
-          n.textContent = f.value;
-
-          var l = document.createElement("span");
-          l.className = "cna-fig-l";
-          l.textContent = f.label;
-
-          cell.appendChild(n);
-          cell.appendChild(l);
-          row.appendChild(cell);
-        });
-        box.appendChild(row);
-      });
-    }
-
+  /* everything on this screen that is worked out from the apps' cards,
+     so it can all be brought up to date in one go */
+  var homePaints = [];
+  function repaintHome() { homePaints.forEach(function (p) { p(); }); }
+  function keepPainted(paint) {
+    homePaints.push(paint);
     paint();
     /* coming back from an app is often a back gesture rather than a fresh
        load, so repaint whenever this page is looked at again */
@@ -379,6 +359,152 @@
       if (!document.hidden) paint();
     });
     window.addEventListener("pageshow", paint);
+  }
+
+  /* ------------------------------------------------------------------
+     The headline: what is waiting to be claimed
+
+     Each app adds up its own claims and leaves the total in its card.
+     An app that has not been updated since this was added leaves none —
+     apps update one at a time, so on any given phone that is normal, and
+     a headline that quietly left its money out would be worse than none.
+     So such an app is asked for its list, the same question Mark claimed
+     asks, and the answer is kept until that app next writes its card.
+     ------------------------------------------------------------------ */
+
+  var CLAIMS_SEEN_KEY = "cna.claims.v1";
+  var claimsAsking = false, claimsFailed = {};
+
+  function cardOf(id) {
+    try { return JSON.parse(localStorage.getItem("cna.card." + id) || "null"); }
+    catch (e) { return null; }
+  }
+  function claimsSeen() {
+    try {
+      var v = JSON.parse(localStorage.getItem(CLAIMS_SEEN_KEY) || "{}");
+      return v && typeof v === "object" ? v : {};
+    } catch (e) { return {}; }
+  }
+  function dayNow() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+
+  function readClaims() {
+    var sum = { amount: 0, km: 0, count: 0, missing: [] };
+    var today = dayNow(), seen = claimsSeen();
+    function plus(n) { return typeof n === "number" && isFinite(n) && n > 0 ? n : 0; }
+    CLAIM_APPS.forEach(function (id) {
+      var card = cardOf(id);
+      if (!card) return;
+      var list = card.claims;
+      if (!Array.isArray(list)) {
+        if (!card.hasData) return;
+        var was = seen[id];
+        /* a month of driving becomes owed when the month turns, so an
+           answer from last month is no longer the answer */
+        if (!was || was.at !== card.at || was.month !== today.slice(0, 7)) {
+          sum.missing.push(id);
+          return;
+        }
+        list = [was];
+      }
+      list.forEach(function (c) {
+        if (!c || (typeof c.from === "string" && c.from > today)) return;
+        sum.amount += plus(c.amount);
+        sum.km += plus(c.km);
+        sum.count += plus(c.count);
+      });
+    });
+    return sum;
+  }
+
+  function askForClaims(ids, then) {
+    claimsAsking = true;
+    Promise.all(ids.map(function (id) {
+      return askApp(id, { ask: "claims" }).then(function (res) {
+        var card = cardOf(id);      /* opening it made it write a new one */
+        if (!card || Array.isArray(card.claims)) return;
+        if (!res || !res.ok || !Array.isArray(res.items)) { claimsFailed[id] = true; return; }
+        var got = { at: card.at, month: dayNow().slice(0, 7), amount: 0, km: 0, count: res.items.length };
+        res.items.forEach(function (it) {
+          var v = String(it && it.value || "").replace(/,/g, "");
+          var m = /^\$(\d+(?:\.\d+)?)$/.exec(v);
+          if (m) { got.amount += +m[1]; return; }
+          m = /^(\d+(?:\.\d+)?) km$/.exec(v);
+          if (m) got.km += +m[1];
+        });
+        var seen = claimsSeen();
+        seen[id] = got;
+        try { localStorage.setItem(CLAIMS_SEEN_KEY, JSON.stringify(seen)); }
+        catch (e) { claimsFailed[id] = true; }
+      });
+    })).then(function () { claimsAsking = false; then(); });
+  }
+
+  function initHead() {
+    var head = document.getElementById("cna-head");
+    var big = document.getElementById("cna-owed");
+    var small = document.getElementById("cna-owed-sub");
+    if (!head || !big || !small) return;
+
+    /* Written only when it changes: this is read aloud when it does. */
+    function say(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+    keepPainted(function () {
+      var c = readClaims();
+      var ask = c.missing.filter(function (id) { return !claimsFailed[id]; });
+      if (ask.length && !claimsAsking) askForClaims(ask, repaintHome);
+
+      var money = "$" + c.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      var km = (Math.round(c.km * 10) / 10).toFixed(1) + " km";
+      var figure = c.amount > 0 ? money : c.km > 0 ? km : c.count ? String(c.count) : "";
+      var bits = [];
+      if (c.amount > 0 && c.km > 0) bits.push("and " + km);
+      if (c.count) bits.push(c.count + (c.count === 1 ? " claim waiting" : " claims waiting"));
+      if (ask.length) bits = ["Adding up your claims\u2026"];
+      else if (c.missing.length) {
+        bits.push("Open " + c.missing.map(function (id) {
+          return APPS.filter(function (a) { return a.id === id; })[0].name;
+        }).join(" and ") + " to add it in");
+      }
+      head.classList.toggle("is-owed", !!figure);
+      big.style.setProperty("--n", Math.max(6, figure.length));
+      say(big, figure || (c.missing.length ? "" : "Nothing to claim"));
+      say(small, bits.join(" \u00b7 "));
+    });
+  }
+
+  function initStrip() {
+    var box = document.getElementById("cna-strip");
+    if (!box) return;
+
+    keepPainted(function () {
+      var figures = readCards();
+      box.textContent = "";
+      if (!figures.length) return;
+
+      var row = document.createElement("div");
+      row.className = "cna-strip-row";
+      figures.forEach(function (f) {
+        var cell = document.createElement(f.go ? "a" : "div");
+        cell.className = "cna-fig";
+        if (f.go) cell.setAttribute("href", f.go);
+
+        var n = document.createElement("span");
+        n.className = "cna-fig-n";
+        n.textContent = f.value;
+
+        var l = document.createElement("span");
+        l.className = "cna-fig-l";
+        l.textContent = f.label;
+
+        cell.appendChild(n);
+        cell.appendChild(l);
+        row.appendChild(cell);
+      });
+      box.appendChild(row);
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -461,10 +587,10 @@
   /* ------------------------------------------------------------------
      The number on the app icon
 
-     The count the Needs doing list already shows, put on the icon
-     itself, so a glance at the phone says whether anything is waiting
-     without the app being opened at all. Read from that same list, so
-     the icon and the page can never disagree.
+     How many things are waiting: every claim in the headline, plus
+     each job listed at the foot of the page. A glance at the phone says
+     whether anything is waiting without the app being opened at all, and
+     everything it counts can be found on the page it opens.
 
      Off until asked for. A phone will not show the number without
      permission to notify, and springing that on eighty people for a
@@ -503,6 +629,16 @@
     } catch (e) {}
   }
 
+  /* the jobs the headline does not already cover */
+  function otherJobs() { return readTodos().filter(function (j) { return !j.claim; }); }
+  function waitingCount() {
+    var c = readClaims();
+    /* until an older app has answered, its own reminder stands in */
+    return otherJobs().length + (c.missing.length
+      ? readTodos().filter(function (j) { return j.claim; }).length
+      : c.count);
+  }
+
   function initBadgePicker() {
     var title = document.getElementById("cna-badge-title");
     var card = document.getElementById("cna-badge-card");
@@ -516,11 +652,7 @@
 
     function paint() {
       var want = badgeWanted();
-      [].forEach.call(box.querySelectorAll("button[data-badge]"), function (b) {
-        var on = (b.dataset.badge === "on") === want;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      paintPicker(box, function (b) { return (b.dataset.badge === "on") === want; });
     }
 
     box.addEventListener("click", function (e) {
@@ -546,7 +678,7 @@
         : Promise.resolve(null);
 
       ask.then(function () {
-        return navigator.setAppBadge(readTodos().length);
+        return navigator.setAppBadge(waitingCount());
       }).then(function () {
         try { localStorage.setItem(BADGE_KEY, "on"); } catch (err) {}
         paint();
@@ -561,32 +693,49 @@
     paint();
   }
 
+  /* One of a row of choices, with the red sliding to it. The first time
+     it is simply put there: nothing has been chosen yet, so nothing
+     should appear to move. */
+  function paintPicker(box, isOn) {
+    var pill = box.querySelector(".cna-seg-pill");
+    var fresh = !pill;
+    if (fresh) {
+      pill = document.createElement("i");
+      pill.className = "cna-seg-pill is-still";
+      pill.setAttribute("aria-hidden", "true");
+      box.insertBefore(pill, box.firstChild);
+    }
+    var any = false;
+    [].forEach.call(box.querySelectorAll("button"), function (b, i) {
+      var on = isOn(b);
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", String(on));
+      if (!on) return;
+      any = true;
+      var was = +pill.style.getPropertyValue("--i") || 0;
+      if (!fresh) pill.classList.remove("is-still");
+      pill.classList.toggle("goes-left", i < was);
+      pill.style.setProperty("--i", i);
+    });
+    pill.hidden = !any;
+  }
+
   function initTodos() {
     var box = document.getElementById("cna-todo");
     if (!box) return;
     var showAll = false;
 
     function paint() {
-      var jobs = readTodos();
-      /* the icon is kept in step here, where the count is already worked
-         out, rather than anywhere that would have to work it out again */
-      paintBadge(jobs.length);
+      var jobs = otherJobs();
+      paintBadge(waitingCount());      /* the icon is kept in step here */
       box.textContent = "";
       if (!jobs.length) return;
 
-      var head = document.createElement("div");
-      head.className = "cna-todo-head";
-      /* A count alone was not enough: "4" over three rows left the
-         fourth job nowhere to be found. So the rest open with a tap,
-         and when only one would be hidden it is simply shown — the row
-         that offers it takes the same height as the job itself. */
+      /* Past three, the rest open with a tap. When only one would be
+         hidden it is simply shown: the row that offers it takes the same
+         height as the job itself. */
       var shown = showAll || jobs.length <= TODO_SHOWN + 1
         ? jobs.length : TODO_SHOWN;
-      head.textContent = jobs.length > TODO_SHOWN
-        ? "Needs doing \u00b7 " + jobs.length
-        : "Needs doing";
-      box.appendChild(head);
-
       var list = document.createElement("div");
       list.className = "cna-todo-list";
 
@@ -639,13 +788,7 @@
       box.appendChild(list);
     }
 
-    paint();
-    /* coming back from an app is often a back gesture rather than a
-       fresh load, so repaint whenever this page is looked at again */
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) paint();
-    });
-    window.addEventListener("pageshow", paint);
+    keepPainted(paint);
   }
 
   /* ------------------------------------------------------------------
@@ -1043,7 +1186,51 @@
       return x;
     }
 
+    /* The week being looked at stays where it is and the rest of the
+       month opens around it, or folds away. Which week that is does not
+       change either way: whatever period was on screen is kept. */
+    var folding = false;
+    function unfold() {
+      if (folding) return;
+      picked = null;
+      if (expanded) {
+        folding = true;
+        foldRest(false, function () { folding = false; expanded = false; paint(); refocus(); });
+      } else {
+        expanded = true;
+        paint();
+        refocus();
+        foldRest(true);
+      }
+    }
+    function refocus() { box.querySelector(".cna-cal-head").focus({ preventScroll: true }); }
+
+    function foldRest(opening, then) {
+      var still = !box.animate ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if (still) { if (then) then(); return; }
+      var lead = (new Date(cursor.getFullYear(), cursor.getMonth(), 1).getDay() + 6) % 7;
+      var keep = Math.floor((lead + cursor.getDate() - 1) / 7);
+      var rest = [].filter.call(box.querySelectorAll(".cna-cal-week-row"), function (r, i) { return i !== keep; });
+      var foot = box.querySelector(".cna-cal-foot");
+      if (foot) rest.push(foot);
+      var last = null;
+      rest.forEach(function (r) {
+        var cs = getComputedStyle(r);
+        var shut = { height: "0px", marginTop: "0px", paddingTop: "0px", opacity: 0 };
+        var open = { height: cs.height, marginTop: cs.marginTop, paddingTop: cs.paddingTop, opacity: 1 };
+        r.style.overflow = "hidden";
+        last = r.animate(opening ? [shut, open] : [open, shut],
+          { duration: 240, easing: "cubic-bezier(.3, .8, .3, 1)", fill: opening ? "none" : "forwards" });
+        last.onfinish = function () { r.style.overflow = ""; };
+      });
+      /* a timer rather than the last animation's own word that it is
+         done, which never comes if the phone is locked half way */
+      if (then) setTimeout(then, 240);
+    }
+
     function paint() {
+      if (folding) return;
       var marks = readMarks();
       box.textContent = "";
 
@@ -1090,11 +1277,8 @@
       hint.textContent = expanded ? "show the week" : "show the month";
       head.appendChild(title);
       head.appendChild(hint);
-      head.addEventListener("click", function () {
-        expanded = !expanded;
-        picked = null;
-        paint();     /* stay on whatever period was being looked at */
-      });
+      head.setAttribute("aria-expanded", String(expanded));
+      head.addEventListener("click", unfold);
       box.appendChild(head);
 
       /* ---- day-of-week row ---- */
@@ -1310,7 +1494,11 @@
         }
       }
 
-      /* ---- legend, and month stepping ---- */
+      /* ---- legend, and month stepping ----
+         Under the month, or a week that has been moved away from. This
+         week on its own needs neither: a swipe moves it, and tapping a
+         day says what its dots are. */
+      if (!expanded && onNow) return;
       var foot = document.createElement("div");
       foot.className = "cna-cal-foot";
 
@@ -1373,6 +1561,7 @@
       if (!document.hidden) { picked = null; paint(); withTrips(); }
     });
     window.addEventListener("pageshow", function () { picked = null; paint(); withTrips(); });
+    homePaints.push(paint);
   }
 
   function initHomeScreen() {
@@ -1645,6 +1834,19 @@
      ------------------------------------------------------------------ */
 
   var RELEASES = [
+    {
+      when: "23 December 2026",
+      what: "A new look for the main page",
+      points: [
+        "What you are owed is now the first thing you see, with Mark claimed right under it. The top is red while something is waiting and goes quiet when there is nothing to claim.",
+        "Every app is on screen without scrolling. The week is below them, and tapping it opens the whole month around it.",
+        "Saving shows a tick on the button itself.",
+        "To delete something, press the three dots beside it, then press and hold Delete. Let go early and nothing happens.",
+        "Backing up shows how far along it is, and turns green when the files are ready to save.",
+        "The number on the app icon now counts each claim, plus anything else that needs doing.",
+        "Settings \u2192 App updates brings the new buttons to each app."
+      ]
+    },
     {
       when: "23 December 2026",
       what: "A number on the app icon",
@@ -2316,13 +2518,37 @@
       files.hidden = false;
     }
 
+    /* Green says the files are made, not that they are safe: they still
+       have to be saved somewhere, so the button says exactly that. It is
+       only shown when every ticked app came through. */
+    var BACKUP_WORDS = allBtn.textContent;
+    var readyTimer = null;
+    function settle(all) {
+      allBtn.disabled = !ticked().length;
+      allBtn.classList.remove("is-busy");
+      allBtn.parentNode.classList.remove("is-busy");
+      if (!all) return;
+      allBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
+      allBtn.appendChild(document.createTextNode("Ready to save"));
+      allBtn.classList.add("is-ready");
+      readyTimer = setTimeout(function () {
+        allBtn.classList.remove("is-ready");
+        allBtn.textContent = BACKUP_WORDS;
+      }, 2400);
+    }
+
     allBtn.addEventListener("click", function () {
       var want = ticked();
       if (!want.length) return;
       clearOutput();
       note.hidden = false;
-      note.textContent = "Asking " + want.length + (want.length === 1 ? " app…" : " apps…");
+      clearTimeout(readyTimer);
       allBtn.disabled = true;
+      allBtn.classList.remove("is-ready");
+      allBtn.textContent = BACKUP_WORDS;
+      allBtn.style.setProperty("--done", .04);      /* something, at once */
+      allBtn.classList.add("is-busy");
+      allBtn.parentNode.classList.add("is-busy");
 
       var kind = fullBox && fullBox.checked ? "full" : "plain";
       var got = 0, failed = [], stale = [];
@@ -2330,8 +2556,10 @@
       /* one at a time: a full backup is heavy and three at once on a
          phone is how you get one of them killed */
       (function next(i) {
+        if (i > 0) allBtn.style.setProperty("--done", i / want.length);
         if (i >= want.length) {
-          allBtn.disabled = false;
+          /* long enough for the bar to be seen reaching the end */
+          setTimeout(function () { settle(got > 0 && !failed.length && !stale.length); }, 420);
           var trouble = "";
           if (stale.length) trouble += " " + listOf(stale) +
             (stale.length === 1 ? " needs" : " need") +
@@ -2346,7 +2574,7 @@
         var id = want[i];
         var owner = known.filter(function (a) { return a.id === id; })[0];
         var shown = owner ? owner.name : id;
-        note.textContent = "Asking " + shown + "… (" + (i + 1) + " of " + want.length + ")";
+        note.textContent = shown + " · " + (i + 1) + " of " + want.length;
 
         /* Knock first. An app still on its previous version has never
            heard of any of this and will never answer, and finding that
@@ -2354,7 +2582,6 @@
            real backup is allowed. */
         askApp(id, { ask: "status" }).then(function (alive) {
           if (!alive || !alive.ok) { stale.push(shown); next(i + 1); return; }
-          note.textContent = "Backing up " + shown + "… (" + (i + 1) + " of " + want.length + ")";
           askApp(id, { ask: "backup", kind: kind }).then(function (res) {
             if (res && res.ok && res.blob) {
               got++;
@@ -2446,8 +2673,7 @@
             var said = res && res.ok
               ? name + ": " + (res.message || "restored")
               : name + ": " + ((res && (res.message || res.error)) || "could not restore");
-            initStrip();
-            initTodos();
+            repaintHome();
             /* repaint first — it clears whatever the panel was saying —
                then say what happened, or the answer is wiped the moment
                it arrives */
@@ -2645,8 +2871,7 @@
       (function next(i) {
         if (i >= apps.length) {
           closeModal();
-          initStrip();
-          initTodos();
+          repaintHome();
           return;
         }
         var id = apps[i];
@@ -2701,11 +2926,7 @@
     var seg = document.getElementById("cna-theme-picker");
     function paintSeg() {
       var current = readTheme();
-      [].forEach.call(seg.querySelectorAll("button"), function (b) {
-        var on = b.dataset.theme === current;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      paintPicker(seg, function (b) { return b.dataset.theme === current; });
     }
     [].forEach.call(seg.querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
@@ -2719,11 +2940,7 @@
     var sizeSeg = document.getElementById("cna-size-picker");
     function paintSize() {
       var current = readScale();
-      [].forEach.call(sizeSeg.querySelectorAll("button"), function (b) {
-        var on = b.dataset.scale === current;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      paintPicker(sizeSeg, function (b) { return b.dataset.scale === current; });
     }
     [].forEach.call(sizeSeg.querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
@@ -2944,6 +3161,7 @@
 
   window.addEventListener("load", function () {
     initToday();
+    initHead();
     initStrip();
     initTodos();
     initCalendar();

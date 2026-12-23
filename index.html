@@ -22,42 +22,33 @@
 
 <div id="cna-home">
 
-  <!-- The date and the wrench share one line. The wrench used to sit
-       alone in an empty strip above it, which read as a leftover. -->
-  <header class="cna-today" id="cna-today">
-    <span class="cna-today-when">
-      <span class="cna-today-day" id="cna-today-day"></span>
-      <span class="cna-today-date" id="cna-today-date"></span>
-    </span>
-    <button id="cna-settings-open" class="cna-gear" type="button" aria-label="Settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15.6 3.6a5 5 0 0 0-6.1 6.4L3.9 15.6a2 2 0 0 0 2.8 2.8l5.6-5.6a5 5 0 0 0 6.4-6.1l-2.9 2.9-2.4-.7-.7-2.4z"/>
-      </svg>
-    </button>
+  <!-- What is owed, first and largest, with the one button that deals
+       with it. Red while something is waiting, quiet when nothing is. -->
+  <header class="cna-head" id="cna-head">
+    <div class="cna-today" id="cna-today">
+      <span class="cna-today-when">
+        <span id="cna-today-day"></span>
+        <span id="cna-today-date"></span>
+      </span>
+      <button id="cna-settings-open" class="cna-gear" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.6 3.6a5 5 0 0 0-6.1 6.4L3.9 15.6a2 2 0 0 0 2.8 2.8l5.6-5.6a5 5 0 0 0 6.4-6.1l-2.9 2.9-2.4-.7-.7-2.4z"/>
+        </svg>
+      </button>
+    </div>
+    <div aria-live="polite">
+      <p class="cna-owed" id="cna-owed"></p>
+      <p class="cna-owed-sub" id="cna-owed-sub"></p>
+    </div>
+    <!-- Always here, so ticking off what has gone through the portal
+         never depends on the figure above being right. -->
+    <button class="cna-claims-open" id="cna-claims-open" type="button">Mark claimed</button>
   </header>
 
   <!-- Filled in from the small summary each app leaves for the home
        screen. Empty until at least one app has been opened once. -->
   <div class="cna-strip" id="cna-strip"></div>
-
-  <!-- What each app says is still outstanding, in its own words.
-       Empty, and no height at all, on a day with nothing to do. -->
-  <div class="cna-todo" id="cna-todo"></div>
-
-  <!-- The week, coloured by what each app says happened on each day.
-       Empty until at least one app has been opened once. -->
-  <div class="cna-cal" id="cna-cal"></div>
-
-  <!-- Always here, so ticking off what has gone through the portal
-       never depends on something showing up in Needs doing first. -->
-  <button class="cna-claims-open" id="cna-claims-open" type="button">
-    <span class="cna-claims-text">
-      <span class="cna-claims-title">Mark claimed</span>
-      <span class="cna-claims-sub">Driving, parking, taxi and mileage</span>
-    </span>
-    <span class="cna-todo-go" aria-hidden="true">&rsaquo;</span>
-  </button>
 
   <nav class="cna-apps" id="cna-app-grid" aria-label="Apps">
 
@@ -146,6 +137,13 @@
 
   </nav>
 
+  <!-- The week, coloured by what each app says happened on each day. -->
+  <div class="cna-cal" id="cna-cal"></div>
+
+  <!-- Anything else still to do: a backup, a rate not set. Claims are in
+       the headline. Empty, and no height at all, when there is nothing. -->
+  <div class="cna-todo" id="cna-todo"></div>
+
 </div><!-- /cna-home -->
 
 
@@ -174,9 +172,9 @@
   <div class="cna-card">
     <div class="cna-seg cna-seg-4" id="cna-size-picker" role="group" aria-label="Text size">
       <button type="button" data-scale="0.9"  aria-pressed="false" style="font-size:12px">Small</button>
-      <button type="button" data-scale="1"    aria-pressed="false" style="font-size:14px">Normal</button>
-      <button type="button" data-scale="1.15" aria-pressed="false" style="font-size:16px">Large</button>
-      <button type="button" data-scale="1.3"  aria-pressed="false" style="font-size:18px">Larger</button>
+      <button type="button" data-scale="1"    aria-pressed="false" style="font-size:13px">Normal</button>
+      <button type="button" data-scale="1.15" aria-pressed="false" style="font-size:15px">Large</button>
+      <button type="button" data-scale="1.3"  aria-pressed="false" style="font-size:16px">Larger</button>
     </div>
   </div>
 
@@ -236,7 +234,7 @@
         <button id="cna-backup-all" class="cna-btn" type="button">Back up ticked</button>
         <button id="cna-restore" class="cna-btn" type="button">Restore</button>
       </div>
-      <p id="cna-backup-note" class="cna-note" hidden></p>
+      <p id="cna-backup-note" class="cna-note" role="status" hidden></p>
       <div id="cna-backup-files" hidden></div>
       <input type="file" id="cna-restore-file" accept=".json,application/json" hidden>
       <p class="cna-hint">Save to <strong>iCloud Drive</strong>, not On My iPhone &mdash; then a lost phone doesn't take the backup with it.</p>

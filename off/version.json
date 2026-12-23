@@ -1,10 +1,10 @@
 {
   "id": "off",
   "name": "Mileage",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "build": 1,
-  "date": "2026-10-29",
-  "notes": "The rate is SAP's job: count the distance, remember to claim it.",
+  "date": "2026-12-23",
+  "notes": "Saving shows a tick on the button, and deleting is a press and hold.",
   "files": [
     "index.html"
   ]

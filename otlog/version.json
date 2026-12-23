@@ -1,10 +1,10 @@
 {
   "id": "otlog",
   "name": "OT Tracker",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "build": 1,
-  "date": "2026-10-29",
-  "notes": "The OT estimate moves under the hours; taxi fares stays up top.",
+  "date": "2026-12-23",
+  "notes": "Saving shows a tick on the button, and deleting is a press and hold.",
   "files": [
     "index.html"
   ]

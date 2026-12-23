@@ -53,12 +53,15 @@
        small  secondary text, calendar numbers, app names
        body   rows meant to be read and tapped
        title  the date
-       figure the numbers                                            */
+       figure the numbers under the headline
+     The headline itself is the one exception, and the only thing on any
+     screen allowed to be that big.                                  */
   --t-label: 11px;
   --t-small: 13px;
   --t-body: 15px;
   --t-title: 20px;
-  --t-figure: 26px;
+  --t-figure: 22px;
+  --t-hero: 60px;
 
   /* One card, used for every panel on the home screen, so the page reads
      as three parts of one thing rather than three unrelated pieces. */
@@ -71,6 +74,7 @@
   --cna-line: #DDE1DC;
   --cna-accent: #ED2227;
   --cna-accent-ink: #FFFFFF;
+  --cna-band: #D81E23; --cna-band-press: #B3151A; --cna-band-quiet: #22282E; --cna-good: #2F7D54;
   --cna-shadow: 0 1px 3px rgba(30, 36, 42, .08), 0 4px 14px rgba(30, 36, 42, .06);
 }
 
@@ -83,6 +87,7 @@
     --cna-line: #333B44;
     --cna-accent: #F04A4E;
     --cna-accent-ink: #FFFFFF;
+    --cna-band: #B3191E; --cna-band-press: #8E1216; --cna-band-quiet: #21262D; --cna-good: #52B983;
     --cna-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
   }
 }
@@ -101,6 +106,7 @@
   --cna-paper: #F4F5F2; --cna-card: #FFFFFF; --cna-ink: #22282E;
   --cna-ink-soft: #5B646D; --cna-line: #DDE1DC; --cna-accent: #ED2227;
   --cna-accent-ink: #FFFFFF;
+  --cna-band: #D81E23; --cna-band-press: #B3151A; --cna-band-quiet: #22282E; --cna-good: #2F7D54;
   --cna-shadow: 0 1px 3px rgba(30, 36, 42, .08), 0 4px 14px rgba(30, 36, 42, .06);
 }
 
@@ -110,6 +116,7 @@
   --cna-paper: #171B20; --cna-card: #21262D; --cna-ink: #E9ECEE;
   --cna-ink-soft: #9AA4AD; --cna-line: #333B44; --cna-accent: #F04A4E;
   --cna-accent-ink: #FFFFFF;
+  --cna-band: #B3191E; --cna-band-press: #8E1216; --cna-band-quiet: #21262D; --cna-good: #52B983;
   --cna-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
 }
 
@@ -250,24 +257,21 @@ body:has(> .cna-topbar) {
    --------------------------------------------------------------- */
 
 .cna-cal:not(:empty) {
-  margin: 0 0 24px;
-  padding: 12px;
-  border: 1px solid var(--cna-line);
-  border-radius: var(--cna-radius);
-  background: var(--cna-card);
+  padding: 0 0 12px;
+  border-top: 1px solid var(--cna-line);
 }
 
 .cna-cal-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  margin: 0 0 8px;
-  padding: 2px 2px 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
   background: none;
   border: none;
-  border-bottom: 1px solid var(--cna-line);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -275,21 +279,8 @@ body:has(> .cna-topbar) {
 }
 .cna-cal-head:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: 2px; border-radius: 6px; }
 
-.cna-cal-title {
-  font-size: var(--t-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .09em;
-  color: var(--cna-ink-soft);
-}
-/* Matched to the heading beside it rather than set a size smaller in
-   lower case, which read as a stray link. */
-.cna-cal-hint {
-  font-size: var(--t-label);
-  font-weight: 600;
-  letter-spacing: .04em;
-  color: var(--cna-ink-soft);
-}
+.cna-cal-title { font-size: var(--t-body); font-weight: 600; }
+.cna-cal-hint { font-size: var(--t-small); font-weight: 500; color: var(--cna-ink-soft); }
 
 .cna-cal-dow {
   display: grid;
@@ -340,14 +331,15 @@ body:has(> .cna-topbar) {
   touch-action: pan-y;
 }
 
+/* the same height in a week and in a month, so the week does not move
+   when the rest of the month opens around it */
 .cna-cal-cell {
-  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 0;
+  padding: 9px 0 8px;
   background: none;
   border: none;
   border-radius: 9px;
@@ -355,9 +347,6 @@ body:has(> .cna-topbar) {
   font: inherit;
   -webkit-tap-highlight-color: transparent;
 }
-/* a week's cells are wider than they are tall, so they do not become
-   seven big squares on a phone */
-.cna-cal-week .cna-cal-cell { aspect-ratio: auto; padding: 7px 0; }
 .cna-cal-cell:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: -2px; }
 
 button.cna-cal-cell { cursor: pointer; }
@@ -415,7 +404,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
 }
 .cna-cal-nav { display: flex; gap: 4px; flex: none; }
 .cna-cal-nav button {
-  width: 26px; height: 26px;
+  width: 44px; height: 40px;
   display: flex; align-items: center; justify-content: center;
   background: none;
   border: 1px solid var(--cna-line);
@@ -442,59 +431,90 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
 .cna-cal-legend i { width: 6px; height: 6px; border-radius: 50%; display: block; }
 
 /* ---------------------------------------------------------------
-   Today's date.
+   The headline: what is owed, and the button that deals with it.
 
-   Both apps are about which day you worked, so the date earns the
-   top of the screen. Set as a tear-off calendar page: the weekday
-   small and spaced above a heavy numeral, with a rule under it.
+   Red while something is waiting, and quiet when nothing is, so the
+   colour alone answers the question before the number is read. It runs
+   up behind the phone's own clock, which is always drawn in white, so
+   both states are dark enough to carry it.
+
+   The colour is spread sideways by a shadow cut off above and below:
+   the page is held to a phone's width, and on anything wider a red box
+   in the middle would look like a mistake.
    --------------------------------------------------------------- */
 
-/* The date and the settings wrench share one line. The wrench used to
-   float alone in an empty strip of its own above everything, which read
-   as a leftover rather than a header.
+.cna-head {
+  container-type: inline-size;
+  margin: calc(-24px - env(safe-area-inset-top)) -16px 0;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 20px;
+  background: var(--cna-band-quiet);
+  box-shadow: 0 0 0 100vmax var(--cna-band-quiet);
+  clip-path: inset(0 -100vmax);
+  color: #FFFFFF;
+}
+.cna-head.is-owed { background: var(--cna-band); box-shadow: 0 0 0 100vmax var(--cna-band); }
 
-   The wrench is an ordinary item on the row rather than something pinned
-   to a corner: pinned, it was placed by a guessed offset and sat low
-   enough to cross the rule underneath. Sitting in the row, it is centred
-   against the date by the layout itself, and stays centred when the date
-   wraps at the largest text size. */
 .cna-today {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-
-  margin: 0 0 16px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--cna-line);
 }
-
-.cna-today-when {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
+.cna-today-when { font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .cna-today .cna-gear {
   position: static;
   flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-color: rgba(255, 255, 255, .5);
+  background: transparent;
+  color: #FFFFFF;
+  box-shadow: none;
 }
+.cna-head .cna-gear:focus-visible,
+.cna-head .cna-claims-open:focus-visible { outline-color: #FFFFFF; }
 
-/* The day sits beside the date rather than above it. The phone's own
-   status bar is already carrying the time and the day; two big lines of
-   it here cost 79px of a 667px screen, which is a whole figure's worth
-   of room spent on something nobody came to the home screen to read. */
-/* Quiet, not red. Red on this page now means one thing only — something
-   wants doing — and a weekday never does. */
-.cna-today-day {
-  font-size: var(--t-label);
-  font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--cna-ink-soft);
+/* --n is how many characters the figure has. At the largest text size a
+   four-figure sum would otherwise run off the side. */
+.cna-owed {
+  margin: 14px 0 0;
+  font-size: 44px;
+  font-size: min(var(--t-hero), calc(100cqw / (var(--n, 6) * .6)));
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
+.cna-head:not(.is-owed) .cna-owed {
+  margin-top: 10px;
+  font-size: var(--t-figure);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+  white-space: normal;
+}
+.cna-owed-sub { margin: 6px 0 0; font-size: var(--t-body); font-weight: 500; line-height: 1.35; }
+.cna-owed-sub:empty { display: none; }
+
+.cna-claims-open {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 11px;
+  background: transparent;
+  color: #FFFFFF;
+  font: 600 var(--t-body)/1.2 var(--cna-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.is-owed .cna-claims-open { border-color: #FFFFFF; background: #FFFFFF; color: var(--cna-band-press); }
+.cna-claims-open:active { transform: scale(.985); }
+.cna-claims-open:focus-visible { outline: 2px solid; outline-offset: 2px; }
 
 /* ---------------------------------------------------------------
    The line of figures under the date.
@@ -507,32 +527,12 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
    looks exactly as it did before.
    --------------------------------------------------------------- */
 
-/* A panel like the other two, not loose numbers on the page. */
-.cna-strip:not(:empty) {
-  margin: 0 0 24px;
-  padding: 14px 12px;
-  border: 1px solid var(--cna-line);
-  border-radius: var(--cna-radius);
-  background: var(--cna-card);
-}
-
-/* An even three columns rather than a wrapping row. A fourth figure used
-   to fall onto a second line on its own, at a smaller size, and read as
-   something broken; on a grid it lands squarely under the first and
-   reads as deliberate. */
-/* Columns fit themselves rather than being fixed at three. A plain
-   "repeat(3, 1fr)" will not shrink a column below its own contents, so
-   "$18.40" quietly stole width from "$86" and the row came out uneven —
-   the very thing the grid was meant to fix. Given a floor instead, the
-   row holds three on a phone and drops to two when there is genuinely
-   not the room: a small screen, or the largest text size, where three
-   would have pushed a figure out of its column. */
-.cna-strip-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 14px 10px;
-}
-.cna-strip-row + .cna-strip-row { margin-top: 14px; }
+/* On one line, each as wide as its own number and sharing what is left.
+   Fixed columns had two sums nearly touching whenever one ran long; this
+   way the gap is guaranteed and a line that is too full simply wraps. */
+.cna-strip:not(:empty) { padding: 16px 0; border-bottom: 1px solid var(--cna-line); }
+.cna-strip-row { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.cna-strip-row .cna-fig { flex: 1 1 auto; }
 
 .cna-fig {
   display: block;
@@ -554,34 +554,12 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
   font-variant-numeric: tabular-nums;
 }
 
-/* Sentence case, not tiny capitals. Capitals are what marks a section
-   heading on this page; a figure's own label is not one, and at 10px
-   with letter-spacing it was the least readable text on the screen. */
 .cna-fig-l {
   display: block;
   margin-top: 2px;
   font-size: var(--t-small);
   font-weight: 500;
   color: var(--cna-ink-soft);
-}
-
-/* A figure is never red now. Red belongs to the list below, which says
-   what to actually do about it — when three of four numbers were red,
-   none of them stood out and the page just looked alarmed. */
-/* The lower row sits two pixels under the full-size figures, not a whole
-   step down. Derived from --t-figure rather than written as its own
-   number, so it stays a relationship and the home screen keeps to its
-   five type sizes. */
-.cna-strip-row + .cna-strip-row .cna-fig-n {
-  font-size: calc(var(--t-figure) - 2px);
-}
-
-.cna-today-date {
-  font-size: var(--t-title);
-  font-weight: 600;
-  letter-spacing: -.01em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------
@@ -592,26 +570,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
    height at all — a clear day should look clear.
    --------------------------------------------------------------- */
 
-.cna-todo:not(:empty) {
-  margin: 0 0 24px;
-  padding: 12px;
-  border: 1px solid var(--cna-line);
-  border-radius: var(--cna-radius);
-  background: var(--cna-card);
-}
-
-/* Sits inside the panel above a rule, exactly like the calendar's, so
-   both panels are built the same way. */
-.cna-todo-head {
-  margin: 0 0 8px;
-  padding: 2px 2px 8px;
-  border-bottom: 1px solid var(--cna-line);
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--cna-ink-soft);
-}
+.cna-todo:not(:empty) { border-top: 1px solid var(--cna-line); }
 
 .cna-todo-row {
   display: flex;
@@ -619,7 +578,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
   gap: 10px;
 
   padding: 9px 2px;
-  min-height: 40px;
+  min-height: 48px;
   border-bottom: 1px solid var(--cna-line);
 
   color: inherit;
@@ -663,36 +622,14 @@ a.cna-todo-row:focus-visible {
 
 
 /* Home screen: a grid of app icons, the way a phone lays them out.
-   Four to a row, filling from the top left, so adding a third or
-   fourth app later just fills the next slot. */
-
-.cna-claims-open {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin: 0 0 24px;
-  padding: 12px 14px;
-  border: 1px solid var(--cna-line);
-  border-radius: var(--cna-radius);
-  background: var(--cna-card);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.cna-claims-open:active { background: var(--cna-paper); }
-.cna-claims-open:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: 2px; }
-.cna-claims-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cna-claims-title { font-size: var(--t-body); font-weight: 600; line-height: 1.3; }
-.cna-claims-sub { font-size: var(--t-label); color: var(--cna-ink-soft); line-height: 1.3; }
+   Three to a row, so six apps make two full rows and the next one
+   starts a third. */
 
 .cna-apps {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 22px 12px;
-  margin-bottom: 30px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 8px;
+  padding: 20px 0;
 }
 
 .cna-app {
@@ -857,10 +794,6 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   .cna-apps.is-editing .cna-app-icon { animation: none; outline: 2px dashed var(--cna-accent); outline-offset: 3px; }
 }
 
-/* Very narrow phones get three across so the icons stay tappable. */
-@media (max-width: 340px) {
-  .cna-apps { grid-template-columns: repeat(3, 1fr); }
-}
 
 .cna-foot {
   margin: 0;
@@ -944,25 +877,43 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
 /* segmented day / night / follow control */
 .cna-seg {
+  --of: 3;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--of), minmax(0, 1fr));
   gap: 6px;
 }
 
+/* The red behind the choice. It is one piece that moves: the leading
+   edge goes first and the other catches up. Placed by which option it is
+   rather than by measuring, so it is right even while Settings is shut. */
+.cna-seg-pill {
+  --w: calc((100% - (var(--of) - 1) * 6px) / var(--of));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--i) * (var(--w) + 6px));
+  right: calc((var(--of) - 1 - var(--i)) * (var(--w) + 6px));
+  border-radius: 10px;
+  background: var(--cna-band);
+  transition: left .3s cubic-bezier(.3, .7, .3, 1), right .16s cubic-bezier(.3, .7, .3, 1);
+}
+.cna-seg-pill.goes-left { transition-duration: .16s, .3s; }
+.cna-seg-pill.is-still { transition: none; }
+
 /* the text-size row shows each option at roughly its own size, so the
    choice is visible rather than described */
-.cna-seg-4 {
-  grid-template-columns: repeat(4, 1fr);
-  align-items: stretch;
-}
+.cna-seg-4 { --of: 4; align-items: stretch; }
 
-.cna-seg-4 button { padding: 10px 2px; }
+.cna-seg-4 button { padding: 10px 0; letter-spacing: -.01em; }
 
 /* a plain two-option row, so the pair fills the card rather than
    sitting in the first two of three columns */
-.cna-seg-2 { grid-template-columns: repeat(2, 1fr); }
+.cna-seg-2 { --of: 2; }
 
 .cna-seg button {
+  position: relative;          /* above the red, not under it */
+  min-height: 44px;
   padding: 10px 4px;
   border: 1px solid var(--cna-line);
   border-radius: 10px;
@@ -974,11 +925,8 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   -webkit-tap-highlight-color: transparent;
 }
 
-.cna-seg button.is-on {
-  background: var(--cna-accent);
-  border-color: var(--cna-accent);
-  color: var(--cna-accent-ink);
-}
+.cna-seg button { transition: color .16s; }
+.cna-seg button.is-on { border-color: transparent; color: var(--cna-accent-ink); }
 
 .cna-seg button:focus-visible,
 .cna-btn:focus-visible,
@@ -1114,6 +1062,47 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 }
 
 .cna-btn[disabled] { opacity: .55; cursor: default; }
+
+/* Backing up: the button thins into the bar that shows how far along it
+   is, and comes back green when the files are ready to be saved. */
+#cna-backup-all { position: relative; min-height: 44px; transition: clip-path .22s ease-out; clip-path: inset(0 round 10px); }
+.cna-btn-row.is-busy { grid-template-columns: 1fr; }
+.cna-btn-row.is-busy #cna-restore { display: none; }
+#cna-backup-all.is-busy {
+  border-color: transparent;
+  background: var(--cna-line);
+  color: transparent;
+  opacity: 1;
+  clip-path: inset(calc(50% - 4px) 0 round 4px);
+}
+#cna-backup-all.is-busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cna-ink);
+  transform: scaleX(var(--done, 0));
+  transform-origin: 0 50%;
+  transition: transform .4s ease-out;
+}
+#cna-backup-all.is-ready {
+  border-color: transparent;
+  background: var(--cna-good);
+  color: var(--cna-card);
+  animation: cna-pulse .36s ease-out;
+}
+#cna-backup-all svg {
+  width: 16px; height: 16px; margin: -3px 6px -3px 0; vertical-align: middle;
+  fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 24; stroke-dashoffset: 24; animation: cna-draw .28s .06s ease-out forwards;
+}
+@keyframes cna-draw { to { stroke-dashoffset: 0; } }
+@keyframes cna-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.03); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cna-seg-pill, .cna-seg button, #cna-backup-all, #cna-backup-all.is-busy::after { transition: none; }
+  #cna-backup-all.is-ready { animation: none; }
+  #cna-backup-all svg { animation: none; stroke-dashoffset: 0; }
+}
 
 /* Sits in a row beside the text it belongs to, so it must not stretch
    the way a standalone button does. Defined after .cna-btn on purpose:
