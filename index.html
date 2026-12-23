@@ -180,7 +180,20 @@
     </div>
   </div>
 
-  <!-- The two above are settings you change, so they stay open. The three
+  <!-- Hidden outright on a phone that cannot show it, rather than offered
+       as a switch that does nothing. -->
+  <h2 class="cna-section-title" id="cna-badge-title" hidden>Number on the app icon</h2>
+  <div class="cna-card" id="cna-badge-card" hidden>
+    <div class="cna-seg cna-seg-2" id="cna-badge-picker" role="group" aria-label="Number on the app icon">
+      <button type="button" data-badge="off" aria-pressed="false">Off</button>
+      <button type="button" data-badge="on" aria-pressed="false">On</button>
+    </div>
+    <!-- Only ever filled in when the phone refuses, so there is something
+         real to read rather than a switch that silently springs back. -->
+    <p id="cna-badge-note" class="cna-note" hidden></p>
+  </div>
+
+  <!-- The three above are settings you change, so they stay open. The three
        below are tools you use now and then, and folded away they keep the
        page to one screen — each still says its state on the closed row,
        which is more than an open panel was telling you. -->

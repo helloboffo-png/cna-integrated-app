@@ -458,20 +458,130 @@
     return out;
   }
 
+  /* ------------------------------------------------------------------
+     The number on the app icon
+
+     The count the Needs doing list already shows, put on the icon
+     itself, so a glance at the phone says whether anything is waiting
+     without the app being opened at all. Read from that same list, so
+     the icon and the page can never disagree.
+
+     Off until asked for. A phone will not show the number without
+     permission to notify, and springing that on eighty people for a
+     number none of them asked for is not a trade worth making.
+
+     It is set while the app is open and stays put after it closes. A
+     web app cannot wake itself to recount, so the number is as of the
+     last time the home screen was looked at — which is the honest
+     limit of this, and why it counts jobs rather than showing figures
+     that would look live and not be.
+     ------------------------------------------------------------------ */
+
+  var BADGE_KEY = "cna.badge.v1";
+
+  function badgeSupported() {
+    return typeof navigator !== "undefined" &&
+           typeof navigator.setAppBadge === "function" &&
+           typeof navigator.clearAppBadge === "function";
+  }
+
+  function badgeWanted() {
+    try { return localStorage.getItem(BADGE_KEY) === "on"; }
+    catch (e) { return false; }
+  }
+
+  /* Never throws and never reports: by the time this runs the switch is
+     already on, and a phone that quietly stops honouring it is not
+     something to interrupt someone's day over. */
+  function paintBadge(count) {
+    if (!badgeSupported()) return;
+    try {
+      var p = (!badgeWanted() || !count)
+        ? navigator.clearAppBadge()
+        : navigator.setAppBadge(count);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function initBadgePicker() {
+    var title = document.getElementById("cna-badge-title");
+    var card = document.getElementById("cna-badge-card");
+    var box = document.getElementById("cna-badge-picker");
+    var note = document.getElementById("cna-badge-note");
+    if (!title || !card || !box || !note) return;
+    if (!badgeSupported()) return;   /* left hidden, as the markup has it */
+
+    title.hidden = false;
+    card.hidden = false;
+
+    function paint() {
+      var want = badgeWanted();
+      [].forEach.call(box.querySelectorAll("button[data-badge]"), function (b) {
+        var on = (b.dataset.badge === "on") === want;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
+
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button[data-badge]") : null;
+      if (!b) return;
+      note.hidden = true;
+
+      if (b.getAttribute("data-badge") !== "on") {
+        try { localStorage.setItem(BADGE_KEY, "off"); } catch (err) {}
+        paint();
+        paintBadge(0);
+        return;
+      }
+
+      /* An iPhone shows this only for an app it is allowed to notify;
+         elsewhere it needs no permission at all. So permission is asked
+         for where it can be, and then the number is simply tried —
+         whether it actually took is the honest test, rather than this
+         app guessing which kind of phone it is on. */
+      var ask = (typeof Notification !== "undefined" &&
+                 Notification.permission === "default")
+        ? Notification.requestPermission().catch(function () { return null; })
+        : Promise.resolve(null);
+
+      ask.then(function () {
+        return navigator.setAppBadge(readTodos().length);
+      }).then(function () {
+        try { localStorage.setItem(BADGE_KEY, "on"); } catch (err) {}
+        paint();
+      }).catch(function () {
+        note.textContent = "Your phone would not show the number. " +
+          "Allow notifications for this app in your phone settings, then try again.";
+        note.hidden = false;
+        paint();
+      });
+    });
+
+    paint();
+  }
+
   function initTodos() {
     var box = document.getElementById("cna-todo");
     if (!box) return;
+    var showAll = false;
 
     function paint() {
       var jobs = readTodos();
+      /* the icon is kept in step here, where the count is already worked
+         out, rather than anywhere that would have to work it out again */
+      paintBadge(jobs.length);
       box.textContent = "";
       if (!jobs.length) return;
 
       var head = document.createElement("div");
       head.className = "cna-todo-head";
-      /* The count rather than a "+3 more" line underneath: it says the
-         same thing, and a row of the app icons is worth more than a row
-         that cannot be tapped. */
+      /* A count alone was not enough: "4" over three rows left the
+         fourth job nowhere to be found. So the rest open with a tap,
+         and when only one would be hidden it is simply shown — the row
+         that offers it takes the same height as the job itself. */
+      var shown = showAll || jobs.length <= TODO_SHOWN + 1
+        ? jobs.length : TODO_SHOWN;
       head.textContent = jobs.length > TODO_SHOWN
         ? "Needs doing \u00b7 " + jobs.length
         : "Needs doing";
@@ -480,7 +590,7 @@
       var list = document.createElement("div");
       list.className = "cna-todo-list";
 
-      jobs.slice(0, TODO_SHOWN).forEach(function (j) {
+      jobs.slice(0, shown).forEach(function (j) {
         /* An app's job is a link into that app. A job this page can
            finish itself — marking claims, backing up — is a button,
            because neither is a page you can link to. */
@@ -510,6 +620,21 @@
         }
         list.appendChild(row);
       });
+
+      if (shown < jobs.length) {
+        var more = document.createElement("button");
+        more.type = "button";
+        more.className = "cna-todo-row cna-todo-more";
+        more.textContent = "Show " + (jobs.length - shown) + " more";
+        more.addEventListener("click", function () {
+          showAll = true;
+          paint();
+          /* the button is gone, so the first job it revealed takes over */
+          var first = box.querySelectorAll(".cna-todo-row")[TODO_SHOWN];
+          if (first && first.focus) first.focus({ preventScroll: true });
+        });
+        list.appendChild(more);
+      }
 
       box.appendChild(list);
     }
@@ -1520,6 +1645,16 @@
      ------------------------------------------------------------------ */
 
   var RELEASES = [
+    {
+      when: "23 December 2026",
+      what: "A number on the app icon",
+      points: [
+        "The icon on your home screen can now carry a number: how many things are waiting to be done, the same count the Needs doing list shows. A glance at the phone tells you whether to open the app at all.",
+        "Settings \u2192 Number on the app icon. Off unless you turn it on, and your phone will ask permission the first time, because it treats this the same as a notification.",
+        "The number is worked out while the app is open and stays on the icon after you close it. Nothing is sent anywhere \u2014 the count never leaves your phone.",
+        "Fixed: when more than three things needed doing, Needs doing showed the count but not all of the jobs. Every one of them can be reached now."
+      ]
+    },
     {
       when: "12 November 2026",
       what: "What's new opens properly again",
@@ -2820,6 +2955,7 @@
     repaintCalPicks = initCalendarExport();
     repaintBackup = initBackup();
     repaintOtKeep = initOtKeepList();
+    initBadgePicker();
     initSettings();
 
     if (!("serviceWorker" in navigator)) return;

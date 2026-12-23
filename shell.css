@@ -958,6 +958,10 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
 .cna-seg-4 button { padding: 10px 2px; }
 
+/* a plain two-option row, so the pair fills the card rather than
+   sitting in the first two of three columns */
+.cna-seg-2 { grid-template-columns: repeat(2, 1fr); }
+
 .cna-seg button {
   padding: 10px 4px;
   border: 1px solid var(--cna-line);
@@ -1185,6 +1189,12 @@ button.cna-todo-row {
   cursor: pointer;
 }
 button.cna-todo-row:last-child { border-bottom: none; }
+button.cna-todo-more {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--cna-ink-soft);
+}
+button.cna-todo-more::before { background: none; }
 button.cna-todo-row:active { background: var(--cna-paper); }
 button.cna-todo-row:focus-visible {
   outline: 2px solid var(--cna-accent);
