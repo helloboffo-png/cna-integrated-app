@@ -144,8 +144,8 @@
   display: flex;
   align-items: center;
 
-  height: calc(52px + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 10px 0 calc(10px + env(safe-area-inset-left));
+  height: calc(52px + env(safe-area-inset-top) + var(--cna-drop, 0px));
+  padding: calc(env(safe-area-inset-top) + var(--cna-drop, 0px)) 10px 0 calc(10px + env(safe-area-inset-left));
 
   background: var(--cna-paper);
   box-sizing: border-box;
@@ -153,7 +153,7 @@
 
 /* Reserve the bar's strip so the app below is never covered. */
 body:has(> .cna-topbar) {
-  padding-top: calc(52px + env(safe-area-inset-top));
+  padding-top: calc(52px + env(safe-area-inset-top) + var(--cna-drop, 0px));
 }
 /* The bar above has already made room for the clock, so a page's own header
    must not make room for it again. */
@@ -214,8 +214,17 @@ body::before {
   position: fixed;
   inset: 0 0 auto;
   z-index: 9;
-  height: env(safe-area-inset-top);
+  height: calc(env(safe-area-inset-top) + var(--cna-drop, 0px));
   background: var(--cna-paper);
+}
+
+/* On an iPhone's home screen the soft shade under the clock reaches further
+   down than the space the phone asks for, and smeared whatever came first
+   on the page. shell.js sets how much lower everything starts. The four
+   apps are moved from here, so none of them needs to know. */
+html[data-cna-drop] body:not(.cna-hub):not(:has(> .cna-topbar)) {
+  box-sizing: border-box;
+  padding-top: var(--cna-drop, 0px);
 }
 
 .cna-hub * { box-sizing: border-box; }
@@ -223,7 +232,7 @@ body::before {
 .cna-wrap {
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  padding: calc(12px + env(safe-area-inset-top) + var(--cna-drop, 0px)) 16px calc(32px + env(safe-area-inset-bottom));
 }
 
 .cna-header { margin-bottom: 24px; }
@@ -1257,7 +1266,7 @@ button.cna-todo-row:focus-visible {
      not clear of them. The bottom has always allowed for that; the top
      had not, and it only showed once What's new grew tall enough to fill
      the screen and put its cross underneath the clock. */
-  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-top: calc(16px + env(safe-area-inset-top) + var(--cna-drop, 0px));
   padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px));
 
   /* Dimmed, not blurred. A blur across the whole screen has to be redrawn

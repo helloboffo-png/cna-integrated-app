@@ -51,6 +51,37 @@
     }
   }
 
+  /* How much lower the page starts on an iPhone's home screen, to clear the
+     soft shade the phone draws under its clock. Some iPhone versions also
+     report no room for the clock while still drawing it over the page; the
+     page then fills the whole screen, and that room is added here. */
+  var CLEAR_SHADE = 20;
+  var CLOCK_ROOM = 54;
+
+  function clearTheClock() {
+    var root = document.documentElement;
+    var drop = 0;
+    if (window.navigator.standalone === true && document.body) {
+      var probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;top:0;left:0;width:0;visibility:hidden;height:env(safe-area-inset-top)";
+      document.body.appendChild(probe);
+      var room = probe.getBoundingClientRect().height;
+      document.body.removeChild(probe);
+      if (room > 0) drop = CLEAR_SHADE;
+      else if (window.innerHeight >= window.screen.height) drop = CLEAR_SHADE + CLOCK_ROOM;
+    }
+    if (drop) {
+      root.style.setProperty("--cna-drop", drop + "px");
+      root.setAttribute("data-cna-drop", "");
+    } else {
+      root.style.removeProperty("--cna-drop");
+      root.removeAttribute("data-cna-drop");
+    }
+  }
+  clearTheClock();
+  window.addEventListener("resize", clearTheClock);
+  window.addEventListener("load", clearTheClock);
+
   /* The phone's own bar, where it can be coloured, follows the page. */
   function paintPhoneBar() {
     var tag = document.querySelector('meta[name="theme-color"]');
@@ -1879,6 +1910,7 @@
       what: "No more black bar in day mode",
       points: [
         "The strip behind the phone's clock now matches the page: light in day mode, black in night mode.",
+        "Everything at the top sits lower, clear of the clock.",
         "Taxi Claims and Mileage now follow the Appearance you choose in Settings. Before, they followed the phone."
       ]
     },
