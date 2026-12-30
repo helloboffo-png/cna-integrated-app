@@ -377,6 +377,19 @@
     width: 100%; height: auto; display: block;
     border-radius: 10px; border: 1px solid var(--line); background: var(--paper);
   }
+
+  /* an entry brought back after leaving it half-typed */
+  .draft-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 14px; padding: 4px 4px 4px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .draft-note button {
+    flex: 0 0 auto; min-height: 44px; padding: 0 12px;
+    border: 0; background: none; color: var(--ink);
+    font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -393,6 +406,7 @@
     <div id="today-status"></div>
 
     <div class="card">
+      <div id="draft-note"></div>
       <h2 id="trip-form-title">Log a trip</h2>
       <p class="hint" id="trip-form-hint">Driving your own vehicle on a rest day callback. Screenshot the map showing both ends of the journey, save it here, then claim it through the portal and mark it claimed.</p>
 
@@ -426,7 +440,7 @@
         <button class="secondary" id="cancel-trip">Cancel</button>
       </div>
     </div>
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Mileage · v1.3</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Mileage · v1.4</p>
   </section>
 
   <!-- ============ TRIPS ============ -->
@@ -575,6 +589,7 @@
   }
   var toastTimer;
   function toast(msg) {
+    if (saveFailed) return;
     var t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
@@ -587,6 +602,7 @@
      anyone not looking at the button. A message already showing there is
      left alone: that is only ever something going wrong. */
   function savedFlash(btn, said) {
+    if (saveFailed) return;
     var line = $("toast");
     if (!line.classList.contains("show")) line.textContent = said;
     if (!btn.querySelector(".saved-mark")) btn.savedLabel = btn.textContent;
@@ -740,7 +756,40 @@
   }
 
   var db = load();
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); publishCard(); }
+  /* Says whether it worked. When the phone has no room the change is let
+     go again, so the screen only ever shows what is really stored, and
+     nothing after it in the same breath may claim otherwise.
+     how: "quiet" says nothing (opening the app is not the moment),
+     "typed" adds that the form still holds what was typed. */
+  var opened = window.parent === window;   /* false when the main page is only asking */
+  var saveFailed = false;
+  function save(how) {
+    var ok = true;
+    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    catch (e) { ok = false; }
+    if (!ok && how !== "quiet") {
+      db = load();
+      saveFailed = true;
+      setTimeout(function () { saveFailed = false; }, 0);
+      if (opened) sayNotSaved(how === "typed");
+    }
+    publishCard();
+    return ok;
+  }
+  function sayNotSaved(typed) {
+    confirmDialog({
+      title: "Not saved",
+      message: "There is no room left on this phone. " +
+        (typed ? "What you typed is still here. Free up some space, then press Save again."
+               : "Nothing was changed. Free up some space, then try again."),
+      confirmLabel: "OK",
+      onConfirm: function () {}
+    });
+    /* nothing to choose between, so just the one button to close it */
+    $("modal-actions").textContent = "";
+    $("modal-close").style.display = "";
+    $("modal-close").focus();
+  }
 
   function amountOf(t) { return db.settings.rate ? t.km * db.settings.rate : null; }
   function newId() { return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -947,12 +996,93 @@
   var formPhoto = null;      /* a Blob waiting to be saved */
   var formPhotoKept = false; /* editing, and the existing photo stays */
 
-  function formIsDirty() {
-    return $("trip-from").value.trim() !== "" ||
-           $("trip-to").value.trim() !== "" ||
-           $("trip-km").value.trim() !== "" ||
-           !!formPhoto;
+  /* ---------- a half-typed trip is still there when you come back ----------
+     Kept as it is typed, not on the way out: a phone can close an app
+     without telling it. Saving, cancelling or Start fresh lets it go. */
+  var DRAFT_KEY = "mileage.draft.v1", DRAFT_PHOTO = "draft";
+  var draftReady = false, draftKept = false;
+  var draftPhotoDue = false, draftPhotoKept = false;
+  var formStart = "";          /* what a trip opened for editing held */
+
+  function formNow() {
+    return {
+      id: editingId, date: $("trip-date").value, from: $("trip-from").value,
+      to: $("trip-to").value, km: $("trip-km").value,
+      has: formPhotoKept, photo: !!formPhoto || draftPhotoDue
+    };
   }
+  function formIsDirty() {
+    var n = formNow();
+    if (n.id) return JSON.stringify(n) !== formStart;
+    return !!(n.photo || n.from.trim() || n.to.trim() || n.km.trim());
+  }
+  function keepDraft() {
+    if (!draftReady) return;
+    draftKept = false;
+    try {
+      if (formIsDirty()) {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(formNow()));
+        draftKept = true;
+        return;
+      }
+      if (localStorage.getItem(DRAFT_KEY) !== null) {
+        localStorage.removeItem(DRAFT_KEY);
+        photoDel(DRAFT_PHOTO);
+      }
+    } catch (e) { return; }
+    $("draft-note").textContent = "";
+  }
+  function draftNote(box, date, fresh) {
+    box.textContent = "";
+    var n = el("div", "draft-note");
+    n.appendChild(el("span", null, "Not saved yet \u00b7 " + fmt(date)));
+    var b = el("button", null, "Start fresh");
+    b.type = "button";
+    b.addEventListener("click", fresh);
+    n.appendChild(b);
+    box.appendChild(n);
+  }
+  function bringBackDraft() {
+    if (!opened) return;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
+    draftReady = true;
+    if (!d || typeof d !== "object") return;
+    var t = d.id ? db.trips.filter(function (x) { return x.id === d.id; })[0] : null;
+    if (d.id && !t) { keepDraft(); return; }    /* the trip itself has gone */
+    if (t) loadTrip(t);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) $("trip-date").value = d.date;
+    $("trip-from").value = d.from || "";
+    $("trip-to").value = d.to || "";
+    $("trip-km").value = d.km || "";
+    if (t && !d.has) formPhotoKept = false;
+    if (d.photo) {
+      draftPhotoDue = true;
+      photoGet(DRAFT_PHOTO, function (blob) {
+        if (!draftPhotoDue) return;
+        draftPhotoDue = false;
+        if (blob) { formPhoto = blob; formPhotoKept = false; draftPhotoKept = true; renderPhotoSlot(); }
+        keepDraft();
+      });
+    }
+    renderPhotoSlot();
+    paintRoute();
+    if (formIsDirty()) draftNote($("draft-note"), $("trip-date").value || todayISO(), resetForm);
+    keepDraft();
+  }
+  ["input", "change", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(keepDraft, 0); });
+  });
+  window.addEventListener("pagehide", keepDraft);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) keepDraft(); });
+  /* Swiping back can bring this page out of the phone's memory exactly as
+     it was left, with records that have since changed. Start it again
+     rather than let it save over newer ones. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    draftReady = false;
+    location.reload();
+  });
 
   function renderPhotoSlot() {
     var slot = $("photo-slot");
@@ -991,6 +1121,8 @@
       var rec = db.trips.filter(function (t) { return t.id === editingId; })[0];
       if (rec && rec.photo) {
         photoGet(rec.id, function (blob) {
+          /* the form may have moved on while this read was in flight */
+          if (editingId !== rec.id || formPhoto || !formPhotoKept) return;
           if (!blob) { formPhotoKept = false; renderPhotoSlot(); return; }
           var w = el("div", "photo-prev");
           var i2 = el("img");
@@ -1025,7 +1157,11 @@
       if (!blob) { toast("Couldn't read that picture"); return; }
       formPhoto = blob;
       formPhotoKept = false;
+      draftPhotoDue = false;
+      draftPhotoKept = false;
+      photoPut(DRAFT_PHOTO, blob, function (ok) { draftPhotoKept = ok; });
       renderPhotoSlot();
+      keepDraft();
     });
   });
 
@@ -1033,6 +1169,7 @@
     editingId = null;
     formPhoto = null;
     formPhotoKept = false;
+    draftPhotoDue = false;
     $("trip-date").value = todayISO();
     $("trip-from").value = "";
     $("trip-to").value = "";
@@ -1044,13 +1181,20 @@
     releaseUrls();
     renderPhotoSlot();
     paintRoute();
+    keepDraft();
   }
 
   function editTrip(id) {
     var t = db.trips.filter(function (x) { return x.id === id; })[0];
     if (!t) return;
-    editingId = id;
+    loadTrip(t);
+    switchTab("screen-log");
+  }
+
+  function loadTrip(t) {
+    editingId = t.id;
     formPhoto = null;
+    draftPhotoDue = false;
     formPhotoKept = !!t.photo;
     $("trip-date").value = t.date;
     $("trip-from").value = t.from;
@@ -1063,7 +1207,7 @@
     releaseUrls();
     renderPhotoSlot();
     paintRoute();
-    switchTab("screen-log");
+    formStart = JSON.stringify(formNow());
   }
 
   $("cancel-trip").addEventListener("click", function () { resetForm(); });
@@ -1102,6 +1246,7 @@
   $("trip-to").addEventListener("input", paintRoute);
 
   $("save-trip").addEventListener("click", function () {
+    if (draftPhotoDue) { toast("One moment, the screenshot is still opening"); return; }
     var date = $("trip-date").value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast("Pick a date"); return; }
     var distance = parseFloat($("trip-km").value);
@@ -1109,13 +1254,13 @@
     var from = $("trip-from").value.trim().slice(0, 60);
     var to = $("trip-to").value.trim().slice(0, 60);
 
-    var rec;
+    var rec, dropPhoto = false;
     if (editingId) {
       rec = db.trips.filter(function (x) { return x.id === editingId; })[0];
       if (!rec) { resetForm(); return; }
       /* dropping the picture on an edit takes it out of storage too,
          rather than leaving it orphaned in there forever */
-      if (!formPhotoKept && !formPhoto && rec.photo) { photoDel(rec.id); rec.photo = false; }
+      if (!formPhotoKept && !formPhoto && rec.photo) { dropPhoto = true; rec.photo = false; }
       rec.date = date; rec.from = from; rec.to = to; rec.km = distance;
     } else {
       rec = { id: newId(), date: date, from: from, to: to, km: distance, photo: false, claimed: false };
@@ -1124,7 +1269,12 @@
 
     var wasEdit = !!editingId;    /* resetForm forgets this */
     function done() {
-      save();
+      if (!save("typed")) {
+        if (!wasEdit && rec.photo) photoDel(rec.id);   /* the next try gets a new one */
+        renderAll();
+        return;
+      }
+      if (dropPhoto) photoDel(rec.id);
       resetForm();
       renderAll();
       savedFlash($("save-trip"), (wasEdit ? "Updated · " : "Saved · ") + km(distance));
@@ -1535,7 +1685,7 @@
     function finish(photoIds, message) {
       db.lastBackupAt = Date.now();   /* they clearly have a file */
       if (photoN) db.lastFullBackupAt = Date.now();
-      save();
+      if (!save()) { renderAll(); cb(false, "No room left on this phone \u2014 not restored"); return; }
       applyTheme();
       resetForm();
       renderAll();
@@ -1557,7 +1707,7 @@
     if (mode === "replace") {
       db.trips.forEach(function (t) { if (t.photo) photoDel(t.id); });
       try { localStorage.setItem(KEY, JSON.stringify(data)); }
-      catch (e) { cb(false, "Phone storage is full — not restored"); return; }
+      catch (e) { cb(false, "No room left on this phone — not restored"); return; }
       db = load();
       finish(photos ? Object.keys(photos) : [],
              "Everything replaced — " + db.trips.length + " trips");
@@ -1664,12 +1814,26 @@
       var ids = Array.isArray(msg.ids) ? msg.ids : [];
       var want = {};
       ids.forEach(function (id) { want[String(id)] = true; });
-      var n = 0;
+      /* undo is the list to hand back to put these right again: only the
+         ones changed just now, never one that was already claimed */
+      var changed = [];
       db.trips.forEach(function (t) {
-        if (want[t.id] && !t.claimed) { t.claimed = true; n++; }
+        if (want[t.id] && !t.claimed) { t.claimed = true; changed.push(t.id); }
       });
-      if (n) { save(); renderAll(); }
-      reply({ ok: true, count: n });
+      if (changed.length && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (changed.length) renderAll();
+      reply({ ok: true, count: changed.length, undo: changed });
+      return;
+    }
+    if (msg.ask === "unclaim") {
+      var back = {}, m = 0;
+      (Array.isArray(msg.ids) ? msg.ids : []).forEach(function (id) { back[String(id)] = true; });
+      db.trips.forEach(function (t) {
+        if (back[t.id] && t.claimed) { t.claimed = false; m++; }
+      });
+      if (m && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (m) renderAll();
+      reply({ ok: true, count: m });
       return;
     }
  
@@ -1758,7 +1922,10 @@
      throw away anything typed but not saved. That prompt lives outside
      this closure, so this is the one deliberate seam it can ask through. */
   window.cnaHasUnsaved = function () {
-    try { return formIsDirty(); } catch (e) { return false; }
+    try {
+      keepDraft();     /* only warn about what would not be here afterwards */
+      return formIsDirty() && !(draftKept && (!formPhoto || draftPhotoKept));
+    } catch (e) { return false; }
   };
 
   /* ---------- boot ---------- */
@@ -1777,6 +1944,7 @@
   publishCard();
   requestPersist();
   checkPersist();
+  bringBackDraft();
   renderAll();
 
   /* A figure on the home screen links to the screen it came from, as

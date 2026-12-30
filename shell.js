@@ -1835,6 +1835,16 @@
 
   var RELEASES = [
     {
+      when: "30 December 2026",
+      what: "Nothing you type gets lost",
+      points: [
+        "Leave an app half-way through an entry and it is still there when you come back, screenshot included. Start fresh clears it. A vehicle or OT hours are kept for 12 hours.",
+        "If your phone has no room left, the app now says so and keeps what you typed.",
+        "Mark claimed tells you how many were marked, with Undo beside it. If an app could not be marked, it is named.",
+        "Settings \u2192 App updates brings these to each app. Undo needs the updates too."
+      ]
+    },
+    {
       when: "23 December 2026",
       what: "A new look for the main page",
       points: [
@@ -2347,7 +2357,8 @@
      needs to say which app went quiet rather than fail the lot. */
   function askApp(id, question) {
     var quick = question.ask === "status" || question.ask === "describe" ||
-                question.ask === "claims" || question.ask === "claim";
+                question.ask === "claims" || question.ask === "claim" ||
+                question.ask === "unclaim";
     return new Promise(function (resolve) {
       var host = document.getElementById("cna-askers");
       if (!host) { resolve({ ok: false, app: id, error: "nowhere to ask from" }); return; }
@@ -2718,6 +2729,8 @@
   function appsWithClaims() { return CLAIM_APPS.slice(); }
 
   function openClaims() {
+    var saidBox = document.getElementById("cna-said");
+    if (saidBox) saidBox.textContent = "";
     var body = document.createElement("div");
 
     var note = document.createElement("p");
@@ -2739,6 +2752,7 @@
     openModal("Mark claimed", body);
 
     var found = [];   /* { app, name, item } */
+    var silent = [];  /* apps that gave no answer, so their claims are not listed */
 
     /* All at once, not one after another. Backing up goes app by app
        because a full backup is heavy and three of those together is how
@@ -2750,7 +2764,7 @@
 
     Promise.all(asking.map(function (id) {
       return askApp(id, { ask: "claims" }).then(function (res) {
-        if (!res || !res.ok || !Array.isArray(res.items)) return;
+        if (!res || !res.ok || !Array.isArray(res.items)) { silent.push(id); return; }
         res.items.forEach(function (it) {
           if (!it || !it.id) return;
           found.push({
@@ -2774,11 +2788,13 @@
 
     function draw() {
       listBox.textContent = "";
+      var unheard = silent.length
+        ? " " + appNames(silent) + " did not answer. Close this and try again to see the rest." : "";
       if (!found.length) {
-        note.textContent = "Nothing is waiting to be claimed.";
+        note.textContent = unheard ? unheard.trim() : "Nothing is waiting to be claimed.";
         return;
       }
-      note.textContent = "Tick what you have put through, then mark them.";
+      note.textContent = "Tick what you have put through, then mark them." + unheard;
 
       /* grouped by the app they came from, so a row is never ambiguous
          about which app is about to be changed */
@@ -2866,22 +2882,81 @@
       var byApp = {};
       picked.forEach(function (p) { (byApp[p.app] = byApp[p.app] || []).push(p.id); });
       var apps = Object.keys(byApp);
-      var done = 0, failed = [];
+      var done = 0, failed = [], undo = {}, canUndo = true;
 
-      (function next(i) {
-        if (i >= apps.length) {
-          closeModal();
-          repaintHome();
-          return;
-        }
-        var id = apps[i];
-        askApp(id, { ask: "claim", ids: byApp[id] }).then(function (res) {
-          if (res && res.ok) done += (res.count || 0);
-          else failed.push(id);
-          next(i + 1);
+      /* each app keeps its own records, so they can all be asked at once */
+      Promise.all(apps.map(function (id) {
+        return askApp(id, { ask: "claim", ids: byApp[id] }).then(function (res) {
+          if (!res || !res.ok) { failed.push(id); return; }
+          done += res.count || 0;
+          /* an app not updated yet cannot take it back, and half an undo
+             is worse than none */
+          if (!Array.isArray(res.undo)) canUndo = false;
+          else if (res.undo.length) undo[id] = res.undo;
         });
-      })(0);
+      })).then(function () {
+        closeModal();
+        repaintHome();
+        var said = done ? done + (done === 1 ? " claim marked" : " claims marked") : "";
+        if (failed.length) {
+          said += (said ? ". " : "") + appNames(failed) + " could not be marked. Try again.";
+        }
+        if (!said) said = "Those were already marked";
+        sayDone(said, done && canUndo ? function () { putBack(undo); } : null);
+      });
     }
+  }
+
+  function putBack(undo) {
+    var apps = Object.keys(undo), done = 0, failed = [];
+    sayDone("Putting them back\u2026", null);
+    Promise.all(apps.map(function (id) {
+      return askApp(id, { ask: "unclaim", ids: undo[id] }).then(function (res) {
+        if (res && res.ok) { done += res.count || 0; delete undo[id]; }
+        else failed.push(id);
+      });
+    })).then(function () {
+      repaintHome();
+      var said = done ? done + (done === 1 ? " claim put back" : " claims put back") : "";
+      if (failed.length) said += (said ? ". " : "") + appNames(failed) + " could not be put back.";
+      sayDone(said, failed.length ? function () { putBack(undo); } : null);
+    });
+  }
+
+  function appNames(ids) {
+    var names = APPS.filter(function (a) { return ids.indexOf(a.id) !== -1; })
+      .map(function (a) { return a.name; });
+    return names.length < 2 ? names[0] || ""
+      : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+
+  /* What just happened, along the bottom. It stays until it is closed:
+     every row starts ticked, so the moment someone notices a mistake is
+     not one to put a clock on. */
+  function sayDone(text, undo) {
+    var box = document.getElementById("cna-said");
+    if (!box) return;
+    box.textContent = "";
+    var bar = document.createElement("div");
+    bar.className = "cna-said-bar";
+    var words = document.createElement("span");
+    words.textContent = text;
+    bar.appendChild(words);
+    if (undo) {
+      var u = document.createElement("button");
+      u.type = "button";
+      u.className = "cna-said-undo";
+      u.textContent = "Undo";
+      u.addEventListener("click", undo);
+      bar.appendChild(u);
+    }
+    var x = document.createElement("button");
+    x.type = "button";
+    x.setAttribute("aria-label", "Close");
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    x.addEventListener("click", function () { box.textContent = ""; });
+    bar.appendChild(x);
+    box.appendChild(bar);
   }
 
   /* ------------------------------------------------------------------

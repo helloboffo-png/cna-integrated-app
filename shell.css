@@ -1407,6 +1407,47 @@ button.cna-todo-row:focus-visible {
 
 .cna-update-bar span { flex: 1; }
 
+/* What Mark claimed just did, with a way back */
+.cna-said-bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: 448px;
+  margin: 0 auto;
+  z-index: 900;
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--cna-line);
+  border-radius: 12px;
+  background: var(--cna-band-quiet);
+  color: #FFFFFF;
+  box-shadow: var(--cna-shadow);
+  font: 600 var(--t-body)/1.35 var(--cna-font);
+}
+/* room for "Update ready" when both are up */
+body:has(.cna-update-bar) .cna-said-bar { bottom: calc(136px + env(safe-area-inset-bottom)); }
+.cna-said-bar span { flex: 1; padding: 8px 0; }
+.cna-said-bar button {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cna-said-undo { text-decoration: underline; text-underline-offset: 3px; }
+.cna-said-bar svg { display: block; width: 20px; height: 20px; margin: 0 auto; }
+
 .cna-update-bar button {
   flex: 0 0 auto;
   padding: 7px 14px;

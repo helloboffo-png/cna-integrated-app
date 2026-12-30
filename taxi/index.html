@@ -361,6 +361,19 @@
     width: 100%; height: auto; display: block;
     border-radius: 10px; border: 1px solid var(--line); background: var(--paper);
   }
+
+  /* an entry brought back after leaving it half-typed */
+  .draft-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 14px; padding: 4px 4px 4px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .draft-note button {
+    flex: 0 0 auto; min-height: 44px; padding: 0 12px;
+    border: 0; background: none; color: var(--ink);
+    font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -377,6 +390,7 @@
     <div id="today-status"></div>
 
     <div class="card">
+      <div id="draft-note"></div>
       <h2 id="form-title">Log a ride</h2>
       <p class="hint">Grab or taxi trips you paid for yourself. Save the receipt here, then upload it to the company portal and mark it claimed.</p>
 
@@ -405,7 +419,7 @@
       <button class="secondary" id="cancel-ride" style="width:100%; margin-top:8px; display:none;">Cancel edit</button>
     </div>
 
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.2</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.3</p>
   </section>
 
   <!-- ============ RECEIPTS ============ -->
@@ -544,6 +558,7 @@
   }
   var toastTimer;
   function toast(msg) {
+    if (saveFailed) return;
     var t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
@@ -556,6 +571,7 @@
      anyone not looking at the button. A message already showing there is
      left alone: that is only ever something going wrong. */
   function savedFlash(btn, said) {
+    if (saveFailed) return;
     var line = $("toast");
     if (!line.classList.contains("show")) line.textContent = said;
     if (!btn.querySelector(".saved-mark")) btn.savedLabel = btn.textContent;
@@ -703,10 +719,39 @@
     return db;
   }
   var db = load();
-  function save() {
+  /* Says whether it worked. When the phone has no room the change is let
+     go again, so the screen only ever shows what is really stored, and
+     nothing after it in the same breath may claim otherwise.
+     how: "quiet" says nothing (opening the app is not the moment),
+     "typed" adds that the form still holds what was typed. */
+  var opened = window.parent === window;   /* false when the main page is only asking */
+  var saveFailed = false;
+  function save(how) {
+    var ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
-    catch (e) { toast("Phone storage is full — not saved"); }
+    catch (e) { ok = false; }
+    if (!ok && how !== "quiet") {
+      db = load();
+      saveFailed = true;
+      setTimeout(function () { saveFailed = false; }, 0);
+      if (opened) sayNotSaved(how === "typed");
+    }
     publishCard();
+    return ok;
+  }
+  function sayNotSaved(typed) {
+    confirmDialog({
+      title: "Not saved",
+      message: "There is no room left on this phone. " +
+        (typed ? "What you typed is still here. Free up some space, then press Save again."
+               : "Nothing was changed. Free up some space, then try again."),
+      confirmLabel: "OK",
+      onConfirm: function () {}
+    });
+    /* nothing to choose between, so just the one button to close it */
+    $("modal-actions").textContent = "";
+    $("modal-close").style.display = "";
+    $("modal-close").focus();
   }
 
   function applyTheme() {
@@ -944,7 +989,8 @@
     }
 
     function finish() {
-      save();
+      /* never let go of the originals until the copies are really stored */
+      if (moved && !save("quiet")) { db = load(); return done(0); }
       if (moved) {
         try { localStorage.setItem(SRC_KEY, JSON.stringify(src)); } catch (e) {}
       }
@@ -1009,6 +1055,7 @@
     editingId = null;
     formPhoto = null;
     formPhotoHas = false;
+    draftPhotoDue = false;
     $("ride-date").value = todayISO();
     $("ride-amount").value = "";
     $("ride-receipt").value = "";
@@ -1017,7 +1064,111 @@
     $("save-ride").textContent = "Save ride";
     $("cancel-ride").style.display = "none";
     renderPhotoSlot();
+    keepDraft();
   }
+
+  function loadRide(r) {
+    editingId = r.id;
+    formPhoto = null;
+    formPhotoHas = !!r.photo;
+    draftPhotoDue = false;
+    $("ride-date").value = r.date;
+    $("ride-amount").value = r.amount;
+    $("ride-receipt").value = r.receipt;
+    $("ride-note").value = r.note;
+    $("form-title").textContent = "Edit ride";
+    $("save-ride").textContent = "Update ride";
+    $("cancel-ride").style.display = "";
+    renderPhotoSlot();
+    formStart = JSON.stringify(formNow());
+  }
+
+  /* ---------- a half-typed ride is still there when you come back ----------
+     Kept as it is typed, not on the way out: a phone can close an app
+     without telling it. Saving, cancelling or Start fresh lets it go. */
+  var DRAFT_KEY = "taxiclaims.draft.v1", DRAFT_PHOTO = "draft";
+  var draftReady = false, draftKept = false;
+  var draftPhotoDue = false, draftPhotoKept = false;
+  var formStart = "";          /* what a ride opened for editing held */
+
+  function formNow() {
+    return {
+      id: editingId, date: $("ride-date").value, amount: $("ride-amount").value,
+      receipt: $("ride-receipt").value, note: $("ride-note").value,
+      has: formPhotoHas, photo: !!formPhoto || draftPhotoDue
+    };
+  }
+  function formIsDirty() {
+    var n = formNow();
+    if (n.id) return JSON.stringify(n) !== formStart;
+    return !!(n.photo || n.amount.trim() || n.receipt.trim() || n.note.trim());
+  }
+  function keepDraft() {
+    if (!draftReady) return;
+    draftKept = false;
+    try {
+      if (formIsDirty()) {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(formNow()));
+        draftKept = true;
+        return;
+      }
+      if (localStorage.getItem(DRAFT_KEY) !== null) {
+        localStorage.removeItem(DRAFT_KEY);
+        photoDel(DRAFT_PHOTO);
+      }
+    } catch (e) { return; }
+    $("draft-note").textContent = "";
+  }
+  function draftNote(box, date, fresh) {
+    box.textContent = "";
+    var n = el("div", "draft-note");
+    n.appendChild(el("span", null, "Not saved yet \u00b7 " + fmt(date)));
+    var b = el("button", null, "Start fresh");
+    b.type = "button";
+    b.addEventListener("click", fresh);
+    n.appendChild(b);
+    box.appendChild(n);
+  }
+  function bringBackDraft() {
+    if (!opened) return;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
+    draftReady = true;
+    if (!d || typeof d !== "object") return;
+    var r = d.id ? db.rides.filter(function (x) { return x.id === d.id; })[0] : null;
+    if (d.id && !r) { keepDraft(); return; }    /* the ride itself has gone */
+    if (r) loadRide(r);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) $("ride-date").value = d.date;
+    $("ride-amount").value = d.amount || "";
+    $("ride-receipt").value = d.receipt || "";
+    $("ride-note").value = d.note || "";
+    if (r && !d.has) formPhotoHas = false;
+    if (d.photo) {
+      draftPhotoDue = true;
+      photoGet(DRAFT_PHOTO, function (blob) {
+        if (!draftPhotoDue) return;
+        draftPhotoDue = false;
+        if (blob) { formPhoto = blob; formPhotoHas = false; draftPhotoKept = true; renderPhotoSlot(); }
+        keepDraft();
+      });
+    }
+    renderPhotoSlot();
+    if (formIsDirty()) draftNote($("draft-note"), $("ride-date").value || todayISO(), resetForm);
+    keepDraft();
+  }
+  ["input", "change", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(keepDraft, 0); });
+  });
+  window.addEventListener("pagehide", keepDraft);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) keepDraft(); });
+  /* Swiping back can bring this page out of the phone's memory exactly as
+     it was left, with records that have since changed. Start it again
+     rather than let it save over newer ones. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    draftReady = false;
+    location.reload();
+  });
 
   function renderPhotoSlot() {
     var slot = $("photo-slot");
@@ -1054,7 +1205,7 @@
       var forId = editingId;
       photoGet(forId, function (blob) {
         /* the form may have moved on while this read was in flight */
-        if (editingId !== forId || formPhoto) return;
+        if (editingId !== forId || formPhoto || !formPhotoHas) return;
         slot.textContent = "";
         if (blob) preview(blob); else addButton();
       });
@@ -1073,7 +1224,11 @@
       if (!blob) { toast("Couldn't read that image"); return; }
       formPhoto = blob;
       formPhotoHas = false;
+      draftPhotoDue = false;
+      draftPhotoKept = false;
+      photoPut(DRAFT_PHOTO, blob, function (ok) { draftPhotoKept = ok; });
       renderPhotoSlot();
+      keepDraft();
     });
   });
 
@@ -1082,12 +1237,15 @@
     toast("Edit cancelled");
   });
 
-  /* a half-typed ride is worth protecting from a container reload */
+  /* A container reload only needs to warn about something that would not
+     be here afterwards. */
   window.cnaHasUnsaved = function () {
-    return !!(formPhoto || $("ride-amount").value.trim() || $("ride-receipt").value.trim() || $("ride-note").value.trim());
+    keepDraft();
+    return formIsDirty() && !(draftKept && (!formPhoto || draftPhotoKept));
   };
 
   $("save-ride").addEventListener("click", function () {
+    if (draftPhotoDue) { toast("One moment, the screenshot is still opening"); return; }
     var date = $("ride-date").value;
     if (!date) { toast("Pick a date first"); return; }
     var amtRaw = $("ride-amount").value.trim();
@@ -1110,7 +1268,12 @@
       };
       if (existing) db.rides[db.rides.indexOf(existing)] = rec;
       else db.rides.push(rec);
-      save();
+      if (!save("typed")) {
+        if (!existing && hasPhoto) photoDel(id);   /* the next try gets a new one */
+        renderAll();
+        return;
+      }
+      if (existing && existing.photo && !hasPhoto && !formPhoto) photoDel(id);   /* removed on purpose */
       resetForm();
       renderTodayStatus();
       savedFlash($("save-ride"), (existing ? "Updated " : "Saved ") + money(rec.amount));
@@ -1124,7 +1287,6 @@
     } else if (formPhotoHas && existing) {
       commit(true);                 /* kept the one already stored */
     } else {
-      if (existing && existing.photo) photoDel(id);   /* removed on purpose */
       commit(false);
     }
   });
@@ -1238,17 +1400,7 @@
       main.appendChild(el("div", "ride-sub", bits.join(" · ")));
 
       function editRide() {
-        editingId = r.id;
-        formPhoto = null;
-        formPhotoHas = !!r.photo;
-        $("ride-date").value = r.date;
-        $("ride-amount").value = r.amount;
-        $("ride-receipt").value = r.receipt;
-        $("ride-note").value = r.note;
-        $("form-title").textContent = "Edit ride";
-        $("save-ride").textContent = "Update ride";
-        $("cancel-ride").style.display = "";
-        renderPhotoSlot();
+        loadRide(r);
         switchTab("screen-log");
         toast("Editing " + money(r.amount) + " on " + fmt(r.date));
       }
@@ -1487,7 +1639,7 @@
       db.lastBackupAt = Date.now();   /* they clearly have a file */
       if (photoN) db.lastFullBackupAt = Date.now();
       db.backupSnoozeUntil = 0;
-      save();
+      if (!save()) { renderAll(); cb(false, "No room left on this phone \u2014 not restored"); return; }
       applyTheme();
       resetForm();
       renderAll();
@@ -1511,7 +1663,7 @@
          holding pictures for rides that no longer exist */
       db.rides.forEach(function (r) { if (r.photo) photoDel(r.id); });
       try { localStorage.setItem(KEY, JSON.stringify(data)); }
-      catch (e) { cb(false, "Phone storage is full — not restored"); return; }
+      catch (e) { cb(false, "No room left on this phone — not restored"); return; }
       db = load();
       finish(photos ? Object.keys(photos) : [],
              "Everything replaced — " + db.rides.length + " rides");
@@ -1610,12 +1762,26 @@
       var ids = Array.isArray(msg.ids) ? msg.ids : [];
       var want = {};
       ids.forEach(function (id) { want[String(id)] = true; });
-      var n = 0;
+      /* undo is the list to hand back to put these right again: only the
+         ones changed just now, never one that was already claimed */
+      var changed = [];
       db.rides.forEach(function (r) {
-        if (want[r.id] && !r.claimed) { r.claimed = true; n++; }
+        if (want[r.id] && !r.claimed) { r.claimed = true; changed.push(r.id); }
       });
-      if (n) { save(); renderAll(); }
-      reply({ ok: true, count: n });
+      if (changed.length && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (changed.length) renderAll();
+      reply({ ok: true, count: changed.length, undo: changed });
+      return;
+    }
+    if (msg.ask === "unclaim") {
+      var back = {}, m = 0;
+      (Array.isArray(msg.ids) ? msg.ids : []).forEach(function (id) { back[String(id)] = true; });
+      db.rides.forEach(function (r) {
+        if (back[r.id] && r.claimed) { r.claimed = false; m++; }
+      });
+      if (m && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (m) renderAll();
+      reply({ ok: true, count: m });
       return;
     }
  
@@ -1786,6 +1952,7 @@
   resetForm();
   publishCard();
   requestPersist();
+  bringBackDraft();
   renderAll();
 
   carryOver(function (moved) {

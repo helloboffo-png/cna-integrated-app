@@ -571,6 +571,19 @@
     border-radius: 10px; border: 1px solid var(--line);
     background: var(--paper);
   }
+
+  /* an entry brought back after leaving it half-typed */
+  .draft-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 14px; padding: 4px 4px 4px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .draft-note button {
+    flex: 0 0 auto; min-height: 44px; padding: 0 12px;
+    border: 0; background: none; color: var(--ink);
+    font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -588,6 +601,7 @@
     <div id="today-status"></div>
 
     <div class="card">
+      <div id="draft-note"></div>
       <h2>Log a day</h2>
       <p class="hint">Pick the date, tap the plate you drove.</p>
 
@@ -601,7 +615,7 @@
     </div>
     <!-- version sits here too, not only in Settings: asking a colleague
          what they're running should take one screenshot of the main screen -->
-    <p class="hint" style="text-align:center; margin: 2px 0 0;">Driving Log · v4.4</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0;">Driving Log · v4.5</p>
   </section>
 
   <!-- ============ TAXI ============ -->
@@ -609,6 +623,7 @@
     <div id="taxi-moved-note"></div>
 
     <div class="card">
+      <div id="park-draft-note"></div>
       <h2 id="taxi-form-title">Log a ride</h2>
       <p class="hint" id="taxi-form-hint">Grab or taxi trips you paid for yourself. Save the receipt here, then upload it to the company portal and mark it claimed.</p>
 
@@ -782,7 +797,7 @@
     <!-- App version moved to the container's Settings page, which checks
          and updates each app separately. -->
 
-    <p class="hint" style="text-align:center; margin: 4px 0 0;">Driving Log · v4.4 (23 Dec 2026)<br>Gimme the moolah</p>
+    <p class="hint" style="text-align:center; margin: 4px 0 0;">Driving Log · v4.5 (30 Dec 2026)<br>Gimme the moolah</p>
   </section>
 </div>
 
@@ -973,7 +988,40 @@
     return db;
   }
   var db = load();
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); publishCard(); }
+  /* Says whether it worked. When the phone has no room the change is let
+     go again, so the screen only ever shows what is really stored, and
+     nothing after it in the same breath may claim otherwise.
+     how: "quiet" says nothing (opening the app is not the moment),
+     "typed" adds that the form still holds what was typed. */
+  var opened = window.parent === window;   /* false when the main page is only asking */
+  var saveFailed = false;
+  function save(how) {
+    var ok = true;
+    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    catch (e) { ok = false; }
+    if (!ok && how !== "quiet") {
+      db = load();
+      saveFailed = true;
+      setTimeout(function () { saveFailed = false; }, 0);
+      if (opened) sayNotSaved(how === "typed");
+    }
+    publishCard();
+    return ok;
+  }
+  function sayNotSaved(typed) {
+    confirmDialog({
+      title: "Not saved",
+      message: "There is no room left on this phone. " +
+        (typed ? "What you typed is still here. Free up some space, then press Save again."
+               : "Nothing was changed. Free up some space, then try again."),
+      confirmLabel: "OK",
+      onConfirm: function () {}
+    });
+    /* nothing to choose between, so just the one button to close it */
+    $("modal-actions").textContent = "";
+    $("modal-close").style.display = "";
+    $("modal-close").focus();
+  }
 
   /* ---------- the figure this app puts on the home screen ----------
      The home screen shows a line of figures above the app icons. It does
@@ -1078,7 +1126,7 @@
     } catch (e) { /* storage full or blocked: the home screen just shows
                      nothing for this app, which is not worth failing over */ }
   }
-  save(); /* persist any migration/fleet merge immediately */
+  save("quiet"); /* persist any migration/fleet merge immediately */
 
   function applyTheme() {
     var t = db.settings.theme;
@@ -1124,6 +1172,7 @@
   }
   var toastTimer;
   function toast(msg) {
+    if (saveFailed) return;
     var t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
@@ -1136,6 +1185,7 @@
      anyone not looking at the button. A message already showing there is
      left alone: that is only ever something going wrong. */
   function savedFlash(btn, said) {
+    if (saveFailed) return;
     var line = $("toast");
     if (!line.classList.contains("show")) line.textContent = said;
     if (!btn.querySelector(".saved-mark")) btn.savedLabel = btn.textContent;
@@ -1568,7 +1618,8 @@
       ot: prev && typeof prev.ot === "number" ? prev.ot : 0,
       dayType: prev && prev.dayType ? prev.dayType : "normal"
     };
-    save();
+    if (!save("typed")) return;
+    keepDraft();
     wantHistoryMonth = iso.slice(0, 7); /* so History opens on the month just saved into */
     renderTodayStatus();
     renderPlates(); /* re-sort the dropdown now that this plate is the most recently driven */
@@ -1886,6 +1937,7 @@
     editingRide = null;
     formPhoto = null;
     formPhotoHas = false;
+    draftPhotoDue = false;
     $("taxi-date").value = todayISO();
     $("taxi-amount").value = "";
     $("taxi-receipt").value = "";
@@ -1895,7 +1947,155 @@
        parking sessions in a row shouldn't flip back to taxi each time */
     setRcptKind(formKind);
     renderPhotoSlot();
+    keepDraft();
   }
+
+  function loadReceipt(r) {
+    editingRide = r.id;
+    formPhoto = null;
+    formPhotoHas = !!r.photo;
+    draftPhotoDue = false;
+    $("taxi-date").value = r.date;
+    $("taxi-amount").value = r.amount;
+    $("taxi-receipt").value = r.receipt || "";
+    $("taxi-note").value = r.note || "";
+    /* Show what the history line shows: the receipt's own plate, or
+       failing that the vehicle logged for that date. Opening a receipt
+       and saving it does commit that plate, which is honest enough —
+       it was on screen while you pressed Update. */
+    renderRcptPlates(r.plate || plateLoggedOn(r.date));
+    /* keepPlate: hold the plate set just above, rather than letting
+       the kind switch re-derive and overwrite it */
+    setRcptKind("parking", true);
+    $("cancel-taxi").style.display = "";
+    renderPhotoSlot();
+    parkStart = JSON.stringify(parkNow());
+  }
+
+  /* ---------- a half-typed entry is still there when you come back ----------
+     Kept as it is typed, not on the way out: a phone can close an app
+     without telling it. The day and the parking receipt are two forms, so
+     each is kept by itself. */
+  var DAY_DRAFT = "driveotlog.daydraft.v1", PARK_DRAFT = "driveotlog.parkdraft.v1";
+  var DRAFT_PHOTO = "draft";
+  /* A day's log is kept for half a day and no longer. Past that the form
+     must open on today, or tomorrow's entry lands on yesterday. */
+  var DRAFT_MS = 12 * 60 * 60 * 1000;
+  var draftReady = false, dayKept = false, parkKept = false;
+  var draftPhotoDue = false, draftPhotoKept = false;
+  var dayText = "", dayAt = 0;
+  var parkStart = "";          /* what a receipt opened for editing held */
+
+  function parkNow() {
+    return {
+      id: editingRide, date: $("taxi-date").value, amount: $("taxi-amount").value,
+      receipt: $("taxi-receipt").value, note: $("taxi-note").value,
+      plate: $("rcpt-plate").value, has: formPhotoHas, photo: !!formPhoto || draftPhotoDue
+    };
+  }
+  /* the plate fills itself in, so on its own it is not something typed */
+  function parkIsDirty() {
+    var n = parkNow();
+    if (n.id) return JSON.stringify(n) !== parkStart;
+    return !!(n.photo || n.amount.trim() || n.receipt.trim() || n.note.trim());
+  }
+  function keepDraft() {
+    if (!draftReady) return;
+    dayKept = parkKept = false;
+    try {
+      if (selectedPlate && formIsDirty()) {
+        var now = formDate + selectedPlate;
+        if (now !== dayText) { dayText = now; dayAt = Date.now(); }
+        localStorage.setItem(DAY_DRAFT, JSON.stringify({ at: dayAt, date: formDate, plate: selectedPlate }));
+        dayKept = true;
+      } else {
+        dayText = "";
+        localStorage.removeItem(DAY_DRAFT);
+        $("draft-note").textContent = "";
+      }
+    } catch (e) {}
+    try {
+      if (parkIsDirty()) {
+        localStorage.setItem(PARK_DRAFT, JSON.stringify(parkNow()));
+        parkKept = true;
+      } else {
+        if (localStorage.getItem(PARK_DRAFT) !== null) {
+          localStorage.removeItem(PARK_DRAFT);
+          photoDel(DRAFT_PHOTO);
+        }
+        $("park-draft-note").textContent = "";
+      }
+    } catch (e) {}
+  }
+  function draftNote(box, date, fresh) {
+    box.textContent = "";
+    var n = el("div", "draft-note");
+    n.appendChild(el("span", null, "Not saved yet \u00b7 " + fmt(date)));
+    var b = el("button", null, "Start fresh");
+    b.type = "button";
+    b.addEventListener("click", fresh);
+    n.appendChild(b);
+    box.appendChild(n);
+  }
+  /* true when the parking form is the one that was left half-typed */
+  function bringBackDraft() {
+    if (!opened) return false;
+    var d = null, p = null, parking = false;
+    try { d = JSON.parse(localStorage.getItem(DAY_DRAFT) || "null"); } catch (e) {}
+    try { p = JSON.parse(localStorage.getItem(PARK_DRAFT) || "null"); } catch (e) {}
+    draftReady = true;
+
+    if (d && typeof d === "object" && /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") &&
+        Date.now() - d.at < DRAFT_MS && db.vehicles.indexOf(d.plate) !== -1) {
+      loadEntryIntoForm(d.date);
+      selectedPlate = d.plate;
+      renderPlates();
+      dayText = d.date + d.plate;
+      dayAt = d.at;
+      if (formIsDirty()) draftNote($("draft-note"), formDate, function () {
+        loadEntryIntoForm(todayISO());
+        keepDraft();
+      });
+    }
+
+    var r = p && p.id ? parkingRows().filter(function (x) { return x.id === p.id; })[0] : null;
+    if (p && typeof p === "object" && (r || !p.id)) {
+      if (r) loadReceipt(r);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || "")) $("taxi-date").value = p.date;
+      $("taxi-amount").value = p.amount || "";
+      $("taxi-receipt").value = p.receipt || "";
+      $("taxi-note").value = p.note || "";
+      renderRcptPlates(p.plate || (r ? "" : plateLoggedOn($("taxi-date").value)));
+      if (r && !p.has) formPhotoHas = false;
+      if (p.photo) {
+        draftPhotoDue = true;
+        photoGet(DRAFT_PHOTO, function (blob) {
+          if (!draftPhotoDue) return;
+          draftPhotoDue = false;
+          if (blob) { formPhoto = blob; formPhotoHas = false; draftPhotoKept = true; renderPhotoSlot(); }
+          keepDraft();
+        });
+      }
+      renderPhotoSlot();
+      parking = parkIsDirty();
+      if (parking) draftNote($("park-draft-note"), $("taxi-date").value || todayISO(), resetTaxiForm);
+    }
+    keepDraft();
+    return parking;
+  }
+  ["input", "change", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(keepDraft, 0); });
+  });
+  window.addEventListener("pagehide", keepDraft);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) keepDraft(); });
+  /* Swiping back can bring this page out of the phone's memory exactly as
+     it was left, with records that have since changed. Start it again
+     rather than let it save over newer ones. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    draftReady = false;
+    location.reload();
+  });
 
   function renderPhotoSlot() {
     var slot = $("taxi-photo-slot");
@@ -1935,6 +2135,7 @@
     if (formPhotoHas && editingRide) {
       photoGet(editingRide, function (blob) {
         /* the form may have moved on while this read was in flight */
+        if (!formPhotoHas) return;
         if (!blob || editingRide === null || formPhoto) { if (!formPhoto) { slot.textContent = ""; addButton("＋ Add screenshot"); } return; }
         slot.textContent = "";
         preview(blob);
@@ -1956,7 +2157,11 @@
       if (!blob) { toast("Couldn't read that image"); return; }
       formPhoto = blob;
       formPhotoHas = false;
+      draftPhotoDue = false;
+      draftPhotoKept = false;
+      photoPut(DRAFT_PHOTO, blob, function (ok) { draftPhotoKept = ok; });
       renderPhotoSlot();
+      keepDraft();
     });
   });
 
@@ -1966,6 +2171,7 @@
   });
 
   $("save-taxi").addEventListener("click", function () {
+    if (draftPhotoDue) { toast("One moment, the screenshot is still opening"); return; }
     var date = $("taxi-date").value;
     if (!date) { toast("Pick a date first"); return; }
     var amtRaw = $("taxi-amount").value.trim();
@@ -1993,17 +2199,25 @@
       };
       if (existing) db.taxi[db.taxi.indexOf(existing)] = rec;
       else db.taxi.push(rec);
-      save();
+      if (!save("typed")) {
+        if (!existing && hasPhoto) photoDel(id);   /* the next try gets a new one */
+        renderTaxi();
+        return false;
+      }
+      /* photo removed during an edit — drop the stored blob too, so deleted
+         screenshots don't sit in IndexedDB forever taking up the quota */
+      if (existing && existing.photo && !hasPhoto && !formPhoto) photoDel(id);
       resetTaxiForm();
       wantTaxiMonth = rec.date.slice(0, 7); /* show the month it just went into */
       renderTaxi();
       renderTodayStatus();
       savedFlash($("save-taxi"), (existing ? "Updated " : "Saved ") + money(rec.amount));
+      return true;
     }
 
     if (formPhoto) {
       photoPut(id, formPhoto, function (ok) {
-        commit(ok);
+        if (!commit(ok)) return;
         /* A failed screenshot save used to be a toast, which reads like a
            minor notice. The portal needs that image, so a missing one means
            the claim can't be filed — that has to stop the user, and tell
@@ -2020,9 +2234,6 @@
       });
       return;
     }
-    /* photo removed during an edit — drop the stored blob too, so deleted
-       screenshots don't sit in IndexedDB forever taking up the quota */
-    if (existing && existing.photo && !formPhotoHas) photoDel(id);
     commit(formPhotoHas);
   });
 
@@ -2180,23 +2391,7 @@
       if (sub2.length) main.appendChild(el("div", "ride-sub", sub2.join(" · ")));
 
       function editReceipt() {
-        editingRide = r.id;
-        formPhoto = null;
-        formPhotoHas = !!r.photo;
-        $("taxi-date").value = r.date;
-        $("taxi-amount").value = r.amount;
-        $("taxi-receipt").value = r.receipt || "";
-        $("taxi-note").value = r.note || "";
-        /* Show what the history line shows: the receipt's own plate, or
-           failing that the vehicle logged for that date. Opening a receipt
-           and saving it does commit that plate, which is honest enough —
-           it was on screen while you pressed Update. */
-        renderRcptPlates(r.plate || plateLoggedOn(r.date));
-        /* keepPlate: hold the plate set just above, rather than letting
-           the kind switch re-derive and overwrite it */
-        setRcptKind("parking", true);
-        $("cancel-taxi").style.display = "";
-        renderPhotoSlot();
+        loadReceipt(r);
         window.scrollTo(0, 0);
         toast("Editing " + fmt(r.date) + " — change it and press Update");
       }
@@ -2694,9 +2889,9 @@
        "SNW1234A" already exists is caught rather than creating a twin */
     if (hasPlate(db.vehicles, p)) { toast(p + " is already in your list"); return; }
     db.vehicles.push(p);
+    if (!save()) return;
     $("new-plate").value = "";
     selectedPlate = p; /* pre-select it — it has no drive history yet, so it'd otherwise bury itself at the bottom of the list */
-    save();
     renderSettings();
     renderPlates();
     toast("Added " + p + " — selected on the Log screen");
@@ -2902,7 +3097,7 @@
       db.restoredAt = Date.now();
       db.lastBackupAt = Date.now();   /* they clearly have a file */
       db.backupSnoozeUntil = 0;
-      save();
+      if (!save()) { renderSettings(); cb(false, "No room left on this phone \u2014 not restored"); return; }
       resetTaxiForm();
       renderPlates(); renderTodayStatus(); renderSettings();
       renderClaimReminder(); renderTaxi();
@@ -2924,7 +3119,8 @@
     }
 
     if (mode === "replace") {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      try { localStorage.setItem(KEY, JSON.stringify(data)); }
+      catch (e) { cb(false, "No room left on this phone — not restored"); return; }
       db = load();
       selectedPlate = null;
       finish(photos ? Object.keys(photos) : [], "Everything replaced with the backup");
@@ -3070,16 +3266,34 @@
       var ids = Array.isArray(msg.ids) ? msg.ids : [];
       var want = {};
       ids.forEach(function (id) { want[String(id)] = true; });
-      var n = 0;
+      /* undo is the list to hand back to put these right again: only the
+         ones changed just now, never one that was already claimed */
+      var changed = [];
       db.taxi.forEach(function (r) {
-        if (want[r.id] && !r.claimed) { r.claimed = true; n++; }
+        if (want[r.id] && !r.claimed) { r.claimed = true; changed.push(r.id); }
       });
       Object.keys(want).forEach(function (id) {
         var m = /^month-(\d{4}-\d{2})$/.exec(id);
-        if (m && !db.dismissed[m[1]]) { db.dismissed[m[1]] = true; n++; }
+        if (m && !db.dismissed[m[1]]) { db.dismissed[m[1]] = true; changed.push(id); }
       });
-      if (n) { save(); renderTaxi(); renderMonth(); renderClaimReminder(); renderTodayStatus(); }
-      reply({ ok: true, count: n });
+      if (changed.length && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (changed.length) { renderTaxi(); renderMonth(); renderClaimReminder(); renderTodayStatus(); }
+      reply({ ok: true, count: changed.length, undo: changed });
+      return;
+    }
+    if (msg.ask === "unclaim") {
+      var back = {}, put = 0;
+      (Array.isArray(msg.ids) ? msg.ids : []).forEach(function (id) { back[String(id)] = true; });
+      db.taxi.forEach(function (r) {
+        if (back[r.id] && r.claimed) { r.claimed = false; put++; }
+      });
+      Object.keys(back).forEach(function (id) {
+        var m = /^month-(\d{4}-\d{2})$/.exec(id);
+        if (m && db.dismissed[m[1]]) { delete db.dismissed[m[1]]; put++; }
+      });
+      if (put && !save()) { reply({ ok: false, error: "no room" }); return; }
+      if (put) { renderTaxi(); renderMonth(); renderClaimReminder(); renderTodayStatus(); }
+      reply({ ok: true, count: put });
       return;
     }
  
@@ -3097,11 +3311,9 @@
      Unused in the artifact build, where nothing ever calls it. */
   window.dotlogHasUnsaved = function () {
     try {
-      return formIsDirty() ||
-        !!editingRide ||
-        !!formPhoto ||
-        $("taxi-amount").value.trim() !== "" ||
-        $("taxi-receipt").value.trim() !== "";
+      keepDraft();     /* only warn about what would not be here afterwards */
+      return (formIsDirty() && !dayKept) ||
+        (parkIsDirty() && !(parkKept && (!formPhoto || draftPhotoKept)));
     } catch (e) { return false; }
   };
 
@@ -3116,11 +3328,14 @@
   document.body.setAttribute("data-tab", "screen-log");
   loadEntryIntoForm(todayISO());
   resetTaxiForm();
+  var leftParking = bringBackDraft();
   renderTodayStatus();
   renderClaimReminder(); /* puts the roster note up too */
   renderOtMovedNote();
   requestPersist();
   publishCard(); /* keep the home screen's figures current on every open */
+  /* come back to the screen the half-typed entry is on */
+  if (leftParking && !location.hash) switchTab("screen-taxi");
   openScreenFromHash();
 
   /* A figure on the home screen links to the screen it came from, as

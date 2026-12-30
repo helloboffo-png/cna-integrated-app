@@ -441,6 +441,19 @@
     padding: 10px;
     resize: none;
   }
+
+  /* an entry brought back after leaving it half-typed */
+  .draft-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 14px; padding: 4px 4px 4px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .draft-note button {
+    flex: 0 0 auto; min-height: 44px; padding: 0 12px;
+    border: 0; background: none; color: var(--ink);
+    font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -457,6 +470,7 @@
     <div id="today-status"></div>
 
     <div class="card">
+      <div id="draft-note"></div>
       <h2>Log overtime</h2>
       <p class="hint">Pick the date, choose the kind of day, put in the hours.</p>
 
@@ -478,7 +492,7 @@
       <button class="primary" id="save-entry">Save this day</button>
     </div>
 
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">OT Tracker · v2.5</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">OT Tracker · v2.6</p>
   </section>
 
   <!-- ============ HISTORY ============ -->
@@ -671,6 +685,7 @@
   }
   var toastTimer;
   function toast(msg) {
+    if (saveFailed) return;
     var t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
@@ -683,6 +698,7 @@
      anyone not looking at the button. A message already showing there is
      left alone: that is only ever something going wrong. */
   function savedFlash(btn, said) {
+    if (saveFailed) return;
     var line = $("toast");
     if (!line.classList.contains("show")) line.textContent = said;
     if (!btn.querySelector(".saved-mark")) btn.savedLabel = btn.textContent;
@@ -900,10 +916,39 @@
 
   var db = load();
   var carryResult = carryOverFromDotLog();
-  function save() {
+  /* Says whether it worked. When the phone has no room the change is let
+     go again, so the screen only ever shows what is really stored, and
+     nothing after it in the same breath may claim otherwise.
+     how: "quiet" says nothing (opening the app is not the moment),
+     "typed" adds that the form still holds what was typed. */
+  var opened = window.parent === window;   /* false when the main page is only asking */
+  var saveFailed = false;
+  function save(how) {
+    var ok = true;
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
-    catch (e) { toast("Phone storage is full — not saved"); }
+    catch (e) { ok = false; }
+    if (!ok && how !== "quiet") {
+      db = load();
+      saveFailed = true;
+      setTimeout(function () { saveFailed = false; }, 0);
+      if (opened) sayNotSaved(how === "typed");
+    }
     publishCard();
+    return ok;
+  }
+  function sayNotSaved(typed) {
+    confirmDialog({
+      title: "Not saved",
+      message: "There is no room left on this phone. " +
+        (typed ? "What you typed is still here. Free up some space, then press Save again."
+               : "Nothing was changed. Free up some space, then try again."),
+      confirmLabel: "OK",
+      onConfirm: function () {}
+    });
+    /* nothing to choose between, so just the one button to close it */
+    $("modal-actions").textContent = "";
+    $("modal-close").style.display = "";
+    $("modal-close").focus();
   }
 
   /* ---------- the figure this app puts on the home screen ----------
@@ -975,7 +1020,7 @@
       }));
     } catch (e) { /* nothing on the home screen is worth failing over */ }
   }
-  save(); /* write back whatever load() tidied up, and any carry-over above */
+  save("quiet"); /* write back whatever load() tidied up, and any carry-over above */
 
   function applyTheme() {
     var t = db.settings.theme;
@@ -1161,7 +1206,78 @@
     if (!e) return hrs > 0;
     return hrs !== e.ot || selectedDayType !== e.dayType;
   }
-  window.cnaHasUnsaved = formIsDirty;
+  /* A container reload only needs to warn about something that would not
+     be here afterwards. */
+  window.cnaHasUnsaved = function () { keepDraft(); return formIsDirty() && !draftKept; };
+
+  /* ---------- half-typed hours are still there when you come back ----------
+     Kept as they are typed, not on the way out: a phone can close an app
+     without telling it. */
+  var DRAFT_KEY = "otlog.draft.v1";
+  /* A day's log is kept for half a day and no longer. Past that the form
+     must open on today, or tomorrow's entry lands on yesterday. */
+  var DRAFT_MS = 12 * 60 * 60 * 1000;
+  var draftReady = false, draftKept = false, draftText = "", draftAt = 0;
+  function keepDraft() {
+    if (!draftReady) return;
+    draftKept = false;
+    try {
+      if (formIsDirty()) {
+        var now = JSON.stringify([formDate, $("ot-hours").value, selectedDayType]);
+        if (now !== draftText) { draftText = now; draftAt = Date.now(); }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          at: draftAt, date: formDate, ot: $("ot-hours").value, dayType: selectedDayType
+        }));
+        draftKept = true;
+        return;
+      }
+      draftText = "";
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (e) { return; }
+    $("draft-note").textContent = "";
+  }
+  function draftNote(box, date, fresh) {
+    box.textContent = "";
+    var n = el("div", "draft-note");
+    n.appendChild(el("span", null, "Not saved yet \u00b7 " + fmt(date)));
+    var b = el("button", null, "Start fresh");
+    b.type = "button";
+    b.addEventListener("click", fresh);
+    n.appendChild(b);
+    box.appendChild(n);
+  }
+  function bringBackDraft() {
+    if (!opened) return;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
+    draftReady = true;
+    if (d && typeof d === "object" && /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") &&
+        Date.now() - d.at < DRAFT_MS) {
+      loadEntryIntoForm(d.date);
+      $("ot-hours").value = d.ot;
+      setDayType(d.dayType);
+      draftText = JSON.stringify([formDate, $("ot-hours").value, selectedDayType]);
+      draftAt = d.at;
+      if (formIsDirty()) draftNote($("draft-note"), formDate, function () {
+        loadEntryIntoForm(todayISO());
+        keepDraft();
+      });
+    }
+    keepDraft();
+  }
+  ["input", "change", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function () { setTimeout(keepDraft, 0); });
+  });
+  window.addEventListener("pagehide", keepDraft);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) keepDraft(); });
+  /* Swiping back can bring this page out of the phone's memory exactly as
+     it was left, with records that have since changed. Start it again
+     rather than let it save over newer ones. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    draftReady = false;
+    location.reload();
+  });
 
   $("log-date").addEventListener("change", function () {
     var v = $("log-date").value;
@@ -1196,8 +1312,9 @@
 
     function write() {
       db.entries[iso] = { date: iso, ot: hrs, dayType: selectedDayType };
-      save();
+      if (!save("typed")) return;
       formDate = iso;
+      keepDraft();
       renderTodayStatus();
       renderLiveCalc();
       savedFlash($("save-entry"), "Saved · " + hoursStr(hrs) + "h");
@@ -1472,7 +1589,7 @@
     function afterRestore(message) {
       db.lastBackupAt = Date.now();   /* they clearly have a file */
       db.backupSnoozeUntil = 0;
-      save();
+      if (!save()) { renderAll(); cb(false, "No room left on this phone \u2014 not restored"); return; }
       applyTheme();
       loadEntryIntoForm(todayISO());
       renderAll();
@@ -1481,7 +1598,7 @@
 
     if (mode === "replace") {
       try { localStorage.setItem(KEY, JSON.stringify(data)); }
-      catch (e) { cb(false, "Phone storage is full — not restored"); return; }
+      catch (e) { cb(false, "No room left on this phone — not restored"); return; }
       db = load();
       afterRestore("Everything replaced — " + Object.keys(db.entries).length + " days");
       return;
@@ -1711,6 +1828,7 @@
   $("today-line").textContent = dayName(todayISO()) + ", " + fmt(todayISO());
   $("log-date").value = formDate;
   loadEntryIntoForm(formDate);
+  bringBackDraft();
   renderAll();
   publishCard(); /* keep the home screen's figure current on every open */
 
