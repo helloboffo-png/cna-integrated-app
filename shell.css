@@ -147,8 +147,8 @@
   height: calc(52px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 10px 0 calc(10px + env(safe-area-inset-left));
 
-  background: linear-gradient(#000 env(safe-area-inset-top), var(--cna-paper) 0);
-    box-sizing: border-box;
+  background: var(--cna-paper);
+  box-sizing: border-box;
 }
 
 /* Reserve the bar's strip so the app below is never covered. */
@@ -204,17 +204,18 @@ body:has(> .cna-topbar) #ot-form-builder .hero {
   min-height: 100vh;
 }
 
-/* The phone draws its clock in white, and an app already on somebody's
-   home screen cannot ask for black. On a light page it disappeared, so it
-   gets a black strip of its own. No height at all where there is no clock
-   over the page. */
+/* Keeps the page from scrolling under the phone's clock. It wears the
+   page's own colour, so it reads as part of the page by day and by night;
+   newer iPhones lay their own soft shade over it for the clock. It sits
+   below every box that opens, so it dims along with the rest. No height at
+   all where there is no clock over the page. */
 body::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
-  z-index: 2147482000;
+  z-index: 9;
   height: env(safe-area-inset-top);
-  background: #000;
+  background: var(--cna-paper);
 }
 
 .cna-hub * { box-sizing: border-box; }

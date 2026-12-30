@@ -51,8 +51,28 @@
     }
   }
 
-  /* DOT.log and OT Tracker each keep everything in one bundle and both
-     understand "auto", so the same shape works for either store. */
+  /* The phone's own bar, where it can be coloured, follows the page. */
+  function paintPhoneBar() {
+    var tag = document.querySelector('meta[name="theme-color"]');
+    var paper = getComputedStyle(document.documentElement).getPropertyValue("--cna-paper").trim();
+    if (tag && paper) tag.setAttribute("content", paper);
+  }
+
+  function followPhoneBar() {
+    paintPhoneBar();
+    try {
+      var watch = new MutationObserver(paintPhoneBar);
+      var only = { attributes: true, attributeFilter: ["data-theme", "data-cna-theme"] };
+      watch.observe(document.documentElement, only);
+      var ot = document.getElementById("ot-form-builder");
+      if (ot) watch.observe(ot, only);
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintPhoneBar);
+    } catch (e) {}
+  }
+
+  /* The four apps each keep everything in one bundle and all understand
+     "auto", so the same shape works for every store. */
+  var THEMED = ["driveotlog.v1", "otlog.v1", "taxiclaims.v1", "mileage.v1"];
   function writeThemeToBundle(key, mode) {
     try {
       var raw = localStorage.getItem(key);
@@ -60,6 +80,7 @@
       var db = JSON.parse(raw);
       if (!db || typeof db !== "object") return false;
       db.settings = db.settings || {};
+      if (db.settings.theme === mode) return true;
       db.settings.theme = mode;
       localStorage.setItem(key, JSON.stringify(db));
       return true;
@@ -79,12 +100,28 @@
   function setTheme(mode) {
     try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
     applyThemeLocally(mode);
-    writeThemeToBundle("driveotlog.v1", mode);
-    writeThemeToBundle("otlog.v1", mode);
+    THEMED.forEach(function (key) { writeThemeToBundle(key, mode); });
     writeThemeToOtBuilder(mode);
   }
 
+  /* An app opened for the first time after the choice was made, or one that
+     was never told, still has the old answer. Its page is put right on the
+     spot, and its store the next time the main page opens: writing to it
+     while the app is running would only be overwritten. */
+  function catchUpTheme() {
+    var mode;
+    try { mode = localStorage.getItem(THEME_KEY); } catch (e) {}
+    if (!mode) return;
+    if (document.querySelector(".cna-hub")) {
+      THEMED.forEach(function (key) { writeThemeToBundle(key, mode); });
+    } else if (!document.getElementById("ot-form-builder")) {
+      if (mode === "auto") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", mode);
+    }
+  }
+
   applyThemeLocally(readTheme());
+  catchUpTheme();
 
   /* ------------------------------------------------------------------
      Text size
@@ -1839,6 +1876,14 @@
   var RELEASES = [
     {
       when: "30 December 2026",
+      what: "No more black bar in day mode",
+      points: [
+        "The strip behind the phone's clock now matches the page: light in day mode, black in night mode.",
+        "Taxi Claims and Mileage now follow the Appearance you choose in Settings. Before, they followed the phone."
+      ]
+    },
+    {
+      when: "30 December 2026",
       what: "A cleaner look, everywhere",
       points: [
         "The main page and four apps have a new look: soft panels, clearer lettering and bigger buttons.",
@@ -3268,6 +3313,7 @@
     if (claimsBtn) claimsBtn.addEventListener("click", function () { openClaims(); });
     homeScreen = initHomeScreen();
     initModal();
+    followPhoneBar();
     initOtKeep();
     repaintCalPicks = initCalendarExport();
     repaintBackup = initBackup();
