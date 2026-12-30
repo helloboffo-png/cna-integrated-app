@@ -42,8 +42,8 @@
 }
 
 :root {
-  --cna-font: "Inter Tight", -apple-system, "SF Pro Text", "Segoe UI", Roboto,
-    system-ui, sans-serif;
+  --cna-font: -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Inter Tight",
+    "Segoe UI", sans-serif;
 
   /* Five sizes, and nothing between them. The home screen had grown
      twelve — 9, 10, 10.8, 11, 12, 13, 13.5, 14, 15, 18, 19, 20 — which is
@@ -56,39 +56,41 @@
        figure the numbers under the headline
      The headline itself is the one exception, and the only thing on any
      screen allowed to be that big.                                  */
-  --t-label: 11px;
+  --t-label: 12px;
   --t-small: 13px;
-  --t-body: 15px;
+  --t-body: 17px;
   --t-title: 20px;
   --t-figure: 22px;
-  --t-hero: 60px;
+  --t-hero: 52px;
 
   /* One card, used for every panel on the home screen, so the page reads
      as three parts of one thing rather than three unrelated pieces. */
-  --cna-radius: 14px;
+  --cna-radius: 22px;
 
-  --cna-paper: #F4F5F2;
+  --cna-paper: #F2F2F7;
   --cna-card: #FFFFFF;
-  --cna-ink: #22282E;
-  --cna-ink-soft: #5B646D;
-  --cna-line: #DDE1DC;
-  --cna-accent: #ED2227;
+  --cna-ink: #000000;
+  --cna-ink-soft: #5C5C62;
+  --cna-line: #D9D9DE;
+  --cna-accent: #D81E23;
   --cna-accent-ink: #FFFFFF;
-  --cna-band: #D81E23; --cna-band-press: #B3151A; --cna-band-quiet: #22282E; --cna-good: #2F7D54;
-  --cna-shadow: 0 1px 3px rgba(30, 36, 42, .08), 0 4px 14px rgba(30, 36, 42, .06);
+  --cna-red-text: #C4161B; --cna-band-quiet: #1C1C1E; --cna-good: #2F7D54;
+  --cna-shadow: none;
+  --cna-fill: #EBEBF0; --cna-lift: #FFFFFF; --cna-float: 0 8px 30px rgba(0, 0, 0, .16);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --cna-paper: #171B20;
-    --cna-card: #21262D;
-    --cna-ink: #E9ECEE;
-    --cna-ink-soft: #9AA4AD;
-    --cna-line: #333B44;
-    --cna-accent: #F04A4E;
+    --cna-paper: #000000;
+    --cna-card: #1C1C1E;
+    --cna-ink: #FFFFFF;
+    --cna-ink-soft: #A1A1A8;
+    --cna-line: #38383A;
+    --cna-accent: #D81E23;
     --cna-accent-ink: #FFFFFF;
-    --cna-band: #B3191E; --cna-band-press: #8E1216; --cna-band-quiet: #21262D; --cna-good: #52B983;
-    --cna-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
+    --cna-red-text: #FF6B6E; --cna-band-quiet: #2C2C2E; --cna-good: #52B983;
+    --cna-shadow: none;
+    --cna-fill: #2C2C2E; --cna-lift: #636366; --cna-float: 0 8px 30px rgba(0, 0, 0, .5);
   }
 }
 
@@ -103,21 +105,23 @@
 :root[data-cna-theme="light"],
 :root[data-theme="light"],
 :root:has(#ot-form-builder[data-theme="light"]) {
-  --cna-paper: #F4F5F2; --cna-card: #FFFFFF; --cna-ink: #22282E;
-  --cna-ink-soft: #5B646D; --cna-line: #DDE1DC; --cna-accent: #ED2227;
+  --cna-paper: #F2F2F7; --cna-card: #FFFFFF; --cna-ink: #000000;
+  --cna-ink-soft: #5C5C62; --cna-line: #D9D9DE; --cna-accent: #D81E23;
   --cna-accent-ink: #FFFFFF;
-  --cna-band: #D81E23; --cna-band-press: #B3151A; --cna-band-quiet: #22282E; --cna-good: #2F7D54;
-  --cna-shadow: 0 1px 3px rgba(30, 36, 42, .08), 0 4px 14px rgba(30, 36, 42, .06);
+  --cna-red-text: #C4161B; --cna-band-quiet: #1C1C1E; --cna-good: #2F7D54;
+  --cna-shadow: none;
+  --cna-fill: #EBEBF0; --cna-lift: #FFFFFF; --cna-float: 0 8px 30px rgba(0, 0, 0, .16);
 }
 
 :root[data-cna-theme="dark"],
 :root[data-theme="dark"],
 :root:has(#ot-form-builder[data-theme="dark"]) {
-  --cna-paper: #171B20; --cna-card: #21262D; --cna-ink: #E9ECEE;
-  --cna-ink-soft: #9AA4AD; --cna-line: #333B44; --cna-accent: #F04A4E;
+  --cna-paper: #000000; --cna-card: #1C1C1E; --cna-ink: #FFFFFF;
+  --cna-ink-soft: #A1A1A8; --cna-line: #38383A; --cna-accent: #D81E23;
   --cna-accent-ink: #FFFFFF;
-  --cna-band: #B3191E; --cna-band-press: #8E1216; --cna-band-quiet: #21262D; --cna-good: #52B983;
-  --cna-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
+  --cna-red-text: #FF6B6E; --cna-band-quiet: #2C2C2E; --cna-good: #52B983;
+  --cna-shadow: none;
+  --cna-fill: #2C2C2E; --cna-lift: #636366; --cna-float: 0 8px 30px rgba(0, 0, 0, .5);
 }
 
 /* ---------------------------------------------------------------
@@ -143,13 +147,18 @@
   height: calc(52px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 10px 0 calc(10px + env(safe-area-inset-left));
 
-  background: var(--cna-paper);
-  border-bottom: 1px solid var(--cna-line);
+  background: linear-gradient(#000 env(safe-area-inset-top), var(--cna-paper) 0);
+    box-sizing: border-box;
 }
 
 /* Reserve the bar's strip so the app below is never covered. */
 body:has(> .cna-topbar) {
   padding-top: calc(52px + env(safe-area-inset-top));
+}
+/* The bar above has already made room for the clock, so a page's own header
+   must not make room for it again. */
+body:has(> .cna-topbar) #ot-form-builder .hero {
+  top: 0;
 }
 
 .cna-back {
@@ -157,8 +166,7 @@ body:has(> .cna-topbar) {
   align-items: center;
   gap: 5px;
 
-  padding: 9px 16px 9px 12px;
-  border: 1px solid var(--cna-line);
+  padding: 0 16px 0 12px;
   border-radius: 999px;
 
   background: var(--cna-card);
@@ -167,6 +175,8 @@ body:has(> .cna-topbar) {
   font: 600 var(--t-body)/1 var(--cna-font);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+    min-height: 44px;
+    box-sizing: border-box;
 }
 
 .cna-back:active { transform: scale(.96); }
@@ -185,51 +195,44 @@ body:has(> .cna-topbar) {
    The front door itself.
    --------------------------------------------------------------- */
 
-/* The home screen sits a shade lighter than the rest of the container.
-   The app tiles are pure black, and on the standard dark ground their
-   edges disappeared into the page — a soft neutral behind them gives
-   each tile its shape back without touching the tiles themselves.
-
-   This is deliberately its own value rather than a change to --cna-paper,
-   because that token also paints the bar inside each sub-app, where it
-   has to keep matching the app it is sitting on. */
 .cna-hub {
   margin: 0;
   padding: 0;
-  background: #F4F5F2;
+  background: var(--cna-paper);
   color: var(--cna-ink);
   font: 16px/1.5 var(--cna-font);
   min-height: 100vh;
 }
 
-/* The ground sits below the cards, never level with them. At #212830 it
-   was a shade lighter than the card colour itself, so in night mode the
-   panels were holding on by their 1px border alone — measured 1.02
-   against the ground, which is no separation at all. Dropping to the
-   same paper the sub-apps use takes it to 1.14 and makes the page one
-   set of surfaces rather than two. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-cna-theme="light"]) .cna-hub { background: var(--cna-paper); }
+/* The phone draws its clock in white, and an app already on somebody's
+   home screen cannot ask for black. On a light page it disappeared, so it
+   gets a black strip of its own. No height at all where there is no clock
+   over the page. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2147482000;
+  height: env(safe-area-inset-top);
+  background: #000;
 }
-
-:root[data-cna-theme="dark"] .cna-hub { background: #171B20; }
-:root[data-cna-theme="light"] .cna-hub { background: #F4F5F2; }
 
 .cna-hub * { box-sizing: border-box; }
 
 .cna-wrap {
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
 }
 
 .cna-header { margin-bottom: 24px; }
 
 .cna-header h1 {
   margin: 0;
-  font-size: var(--t-title);
-  font-weight: 800;
-  letter-spacing: -.01em;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+    line-height: 1.2;
 }
 
 .cna-header p {
@@ -239,12 +242,9 @@ body:has(> .cna-topbar) {
 }
 
 .cna-section-title {
-  margin: 0 0 8px;
-  font-size: var(--t-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .09em;
-  color: var(--cna-ink-soft);
+  margin: 0 0 8px 4px;
+  font-size: var(--t-body);
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------
@@ -257,8 +257,9 @@ body:has(> .cna-topbar) {
    --------------------------------------------------------------- */
 
 .cna-cal:not(:empty) {
-  padding: 0 0 12px;
-  border-top: 1px solid var(--cna-line);
+  padding: 4px 14px 14px;
+    border-radius: var(--cna-radius);
+    background: var(--cna-card);
 }
 
 .cna-cal-head {
@@ -291,7 +292,6 @@ body:has(> .cna-topbar) {
 .cna-cal-dow span {
   font-size: var(--t-label);
   font-weight: 600;
-  letter-spacing: .06em;
   text-align: center;
   color: var(--cna-ink-soft);
 }
@@ -319,8 +319,8 @@ body:has(> .cna-topbar) {
 .cna-cal-days { position: relative; }
 .cna-cal-days > .cna-cal-cell { position: relative; z-index: 1; }
 .cna-cal-band { position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 0; }
-.cna-cal-band-opens { border-top-left-radius: 9px; border-bottom-left-radius: 9px; }
-.cna-cal-band-closes { border-top-right-radius: 9px; border-bottom-right-radius: 9px; }
+.cna-cal-band-opens { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+.cna-cal-band-closes { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
 
 .cna-cal-grid {
   display: flex;
@@ -342,17 +342,18 @@ body:has(> .cna-topbar) {
   padding: 9px 0 8px;
   background: none;
   border: none;
-  border-radius: 9px;
+  border-radius: 12px;
   color: inherit;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
+    min-height: 44px;
 }
 .cna-cal-cell:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: -2px; }
 
 button.cna-cal-cell { cursor: pointer; }
 .cna-cal-blank { visibility: hidden; }
 
-.cna-cal-n { font-size: var(--t-small); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.cna-cal-n { font-size: 16px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* Today is marked by the tinted chip, and its number stays ink. Accent
    red on its own tint measured 3.43, under the 4.5 a number this size
@@ -369,7 +370,7 @@ button.cna-cal-cell { cursor: pointer; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px;
   margin-top: 12px;
   font-size: var(--t-small);
 }
@@ -380,15 +381,16 @@ button.cna-cal-cell { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 8px 4px 7px;
-  border: 1px solid var(--cna-line);
+  padding: 4px 14px 4px 12px;
   border-radius: 999px;
   color: var(--cna-ink-soft);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+    background: var(--cna-fill);
+    min-height: 44px;
 }
 a.cna-cal-detail-bit { color: var(--cna-ink); }
-a.cna-cal-detail-bit:active { background: var(--cna-paper); }
+a.cna-cal-detail-bit:active { }
 a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: 2px; }
 .cna-cal-detail-bit i { width: 6px; height: 6px; border-radius: 50%; display: block; flex: none; }
 .cna-cal-detail-bit b { font-weight: 400; color: var(--cna-ink-soft); }
@@ -404,26 +406,25 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
 }
 .cna-cal-nav { display: flex; gap: 4px; flex: none; }
 .cna-cal-nav button {
-  width: 44px; height: 40px;
+  width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
-  background: none;
-  border: 1px solid var(--cna-line);
-  border-radius: 8px;
-  color: var(--cna-ink-soft);
+  background: var(--cna-fill);
+  border-radius: 22px;
+  color: var(--cna-ink);
   font: 600 var(--t-body)/1 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    border: none;
 }
 .cna-cal-nav button:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: 2px; }
 
 /* only present once the calendar has been moved away from today */
 .cna-cal-back {
   width: auto !important;
-  padding: 0 10px;
-  font-size: var(--t-label) !important;
+  padding: 0 14px;
+  font-size: var(--t-small) !important;
   font-weight: 600;
-  color: var(--cna-accent) !important;
-  border-color: color-mix(in srgb, var(--cna-accent) 45%, var(--cna-line)) !important;
+  color: var(--cna-red-text) !important;
 }
 
 .cna-cal-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; }
@@ -433,26 +434,17 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
 /* ---------------------------------------------------------------
    The headline: what is owed, and the button that deals with it.
 
-   Red while something is waiting, and quiet when nothing is, so the
-   colour alone answers the question before the number is read. It runs
-   up behind the phone's own clock, which is always drawn in white, so
-   both states are dark enough to carry it.
-
-   The colour is spread sideways by a shadow cut off above and below:
-   the page is held to a phone's width, and on anything wider a red box
-   in the middle would look like a mistake.
+   One white panel, and the only red on the page is the button, only
+   while something is waiting. With nothing to claim it goes grey.
    --------------------------------------------------------------- */
 
-.cna-head {
-  container-type: inline-size;
-  margin: calc(-24px - env(safe-area-inset-top)) -16px 0;
-  padding: calc(16px + env(safe-area-inset-top)) 16px 20px;
-  background: var(--cna-band-quiet);
-  box-shadow: 0 0 0 100vmax var(--cna-band-quiet);
-  clip-path: inset(0 -100vmax);
-  color: #FFFFFF;
+.cna-owe {
+  margin: 10px 0 16px;
+  padding: 18px 16px 16px;
+  border-radius: var(--cna-radius);
+  background: var(--cna-card);
 }
-.cna-head.is-owed { background: var(--cna-band); box-shadow: 0 0 0 100vmax var(--cna-band); }
+.cna-owe > div { container-type: inline-size; }
 
 .cna-today {
   display: flex;
@@ -460,25 +452,18 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
   justify-content: space-between;
   gap: 12px;
 }
-.cna-today-when { font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cna-today-when { font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--cna-ink-soft); }
 
 .cna-today .cna-gear {
   position: static;
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border-color: rgba(255, 255, 255, .5);
-  background: transparent;
-  color: #FFFFFF;
-  box-shadow: none;
 }
-.cna-head .cna-gear:focus-visible,
-.cna-head .cna-claims-open:focus-visible { outline-color: #FFFFFF; }
-
 /* --n is how many characters the figure has. At the largest text size a
    four-figure sum would otherwise run off the side. */
 .cna-owed {
-  margin: 14px 0 0;
+  margin: 0;
   font-size: 44px;
   font-size: min(var(--t-hero), calc(100cqw / (var(--n, 6) * .6)));
   font-weight: 700;
@@ -488,33 +473,32 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
   font-variant-numeric: tabular-nums;
 }
 .cna-head:not(.is-owed) .cna-owed {
-  margin-top: 10px;
   font-size: var(--t-figure);
   font-weight: 600;
   letter-spacing: -.01em;
   line-height: 1.2;
   white-space: normal;
 }
-.cna-owed-sub { margin: 6px 0 0; font-size: var(--t-body); font-weight: 500; line-height: 1.35; }
+.cna-owed-sub { margin: 6px 0 0; font-size: 15px; font-weight: 400; line-height: 1.35; color: var(--cna-ink-soft); }
 .cna-owed-sub:empty { display: none; }
 
 .cna-claims-open {
   display: block;
   width: 100%;
-  min-height: 48px;
+  min-height: 50px;
   margin: 16px 0 0;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, .5);
-  border-radius: 11px;
-  background: transparent;
-  color: #FFFFFF;
+  border: none;
+  border-radius: 25px;
+  background: var(--cna-fill);
+  color: var(--cna-ink);
   font: 600 var(--t-body)/1.2 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.is-owed .cna-claims-open { border-color: #FFFFFF; background: #FFFFFF; color: var(--cna-band-press); }
+.is-owed .cna-claims-open { background: var(--cna-accent); color: var(--cna-accent-ink); }
 .cna-claims-open:active { transform: scale(.985); }
-.cna-claims-open:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.cna-claims-open:focus-visible { outline: 2px solid var(--cna-accent); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------
    The line of figures under the date.
@@ -530,7 +514,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
 /* On one line, each as wide as its own number and sharing what is left.
    Fixed columns had two sums nearly touching whenever one ran long; this
    way the gap is guaranteed and a line that is too full simply wraps. */
-.cna-strip:not(:empty) { padding: 16px 0; border-bottom: 1px solid var(--cna-line); }
+.cna-strip:not(:empty) { padding: 14px 16px; border-radius: var(--cna-radius); background: var(--cna-card); }
 .cna-strip-row { display: flex; flex-wrap: wrap; gap: 12px 18px; }
 .cna-strip-row .cna-fig { flex: 1 1 auto; }
 
@@ -558,7 +542,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
   display: block;
   margin-top: 2px;
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--cna-ink-soft);
 }
 
@@ -570,7 +554,7 @@ a.cna-cal-detail-bit:focus-visible { outline: 2px solid var(--cna-accent); outli
    height at all — a clear day should look clear.
    --------------------------------------------------------------- */
 
-.cna-todo:not(:empty) { border-top: 1px solid var(--cna-line); }
+.cna-todo:not(:empty) { margin-top: 16px; padding: 2px 16px; border-radius: var(--cna-radius); background: var(--cna-card); overflow: hidden; }
 
 .cna-todo-row {
   display: flex;
@@ -604,7 +588,7 @@ a.cna-todo-row:active { background: var(--cna-paper); }
   flex: 1 1 auto;
   min-width: 0;
   font-size: var(--t-body);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.3;
 }
 
@@ -628,8 +612,8 @@ a.cna-todo-row:focus-visible {
 .cna-apps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px 8px;
-  padding: 20px 0;
+  gap: 18px 8px;
+  padding: 22px 0;
 }
 
 .cna-app {
@@ -667,7 +651,7 @@ a.cna-todo-row:focus-visible {
   place-items: center;
 
   /* the squircle corner a phone icon uses */
-  border-radius: 23%;
+  border-radius: 26%;
   box-shadow: var(--cna-shadow);
 
   transition: transform .12s ease;
@@ -682,7 +666,7 @@ a.cna-todo-row:focus-visible {
 
 .cna-app-label {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.25;
   text-align: center;
   letter-spacing: -.005em;
@@ -692,31 +676,17 @@ a.cna-todo-row:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Each app keeps its own identity, exactly as it does standing alone. */
-
-/* CNA's own colours: Alizarin Crimson #ED2227, Texas #F9FB93, black.
-   The two in-house apps share the brand and differ by ground, so they
-   read as a pair. farmerswife keeps its own blue, because it is somebody
-   else's product and should look like itself. */
-
-/* The two in-house apps are deliberately identical in treatment — black
-   ground, crimson line art, same weight — so they read as one family and
-   are told apart by their drawing alone. The ground is a soft dark rather
-   than pure black — black against the page was a harder edge than the
-   screen wanted. */
-.cna-icon-dot,
-.cna-icon-otlog,
-.cna-icon-taxi,
-.cna-icon-off,
-.cna-icon-ot,
-.cna-icon-fw {
-  background: #14181C;
-  color: #ED2227;
-}
-
-
-/* farmerswife joins the other two: same ground, same crimson, same
-   line weight. Its own blue is gone on purpose — the row is one set. */
+/* Each app wears the colour its days already have on the calendar, so the
+   two read as the same thing: driving yellow, overtime green, taxi purple,
+   mileage pink, overseas red. farmerswife has no days there and stays grey.
+   Every ground is dark enough for the white drawing on it. */
+.cna-app-icon { color: #FFFFFF; }
+.cna-icon-dot { background: linear-gradient(#CF8A12, #A86703); }
+.cna-icon-otlog { background: linear-gradient(#3C9F69, #237A4B); }
+.cna-icon-taxi { background: linear-gradient(#9A62D2, #6A369C); }
+.cna-icon-off { background: linear-gradient(#D4598F, #A02F60); }
+.cna-icon-ot { background: linear-gradient(#EE4045, #BC1419); }
+.cna-icon-fw { background: linear-gradient(#6B727B, #444A52); }
 
 /* ---------------------------------------------------------------
    Moving apps around: hold one down, drag it, tap away to finish.
@@ -780,11 +750,12 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
   background: var(--cna-accent);
   color: var(--cna-accent-ink);
-  box-shadow: var(--cna-shadow);
+  box-shadow: var(--cna-float);
 
   font: 700 var(--t-body)/1 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    min-height: 50px;
 }
 
 .cna-done:active { transform: translateX(-50%) scale(.96); }
@@ -810,15 +781,13 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
 .cna-gear {
   position: absolute;
-  top: -4px;
-  right: -6px;
+  top: 0;
+  right: 0;
 
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-
-  border: 1px solid var(--cna-line);
   border-radius: 50%;
   background: var(--cna-card);
   color: var(--cna-ink);
@@ -826,6 +795,7 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    border: none;
 }
 
 .cna-gear svg { width: 19px; height: 19px; }
@@ -835,10 +805,12 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 .cna-card {
   padding: 14px;
   margin-bottom: 24px;
-  border: 1px solid var(--cna-line);
   border-radius: var(--cna-radius);
   background: var(--cna-card);
-  box-shadow: var(--cna-shadow);
+}
+
+@media (max-width: 359px) {
+  .cna-card { padding: 8px; }
 }
 
 /* One kept overseas form: what it is on the left, the way to get it
@@ -881,22 +853,24 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--of), minmax(0, 1fr));
-  gap: 6px;
+    border-radius: 16px;
+    background: var(--cna-fill);
 }
 
-/* The red behind the choice. It is one piece that moves: the leading
+/* The raised piece behind the choice. It is one piece that moves: the leading
    edge goes first and the other catches up. Placed by which option it is
    rather than by measuring, so it is right even while Settings is shut. */
 .cna-seg-pill {
-  --w: calc((100% - (var(--of) - 1) * 6px) / var(--of));
+  --w: calc(100% / var(--of));
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--i) * (var(--w) + 6px));
-  right: calc((var(--of) - 1 - var(--i)) * (var(--w) + 6px));
-  border-radius: 10px;
-  background: var(--cna-band);
+  top: 3px;
+  bottom: 3px;
+  left: calc(var(--i) * var(--w) + 3px);
+  right: calc((var(--of) - 1 - var(--i)) * var(--w) + 3px);
+  border-radius: 13px;
+  background: var(--cna-lift);
   transition: left .3s cubic-bezier(.3, .7, .3, 1), right .16s cubic-bezier(.3, .7, .3, 1);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .14);
 }
 .cna-seg-pill.goes-left { transition-duration: .16s, .3s; }
 .cna-seg-pill.is-still { transition: none; }
@@ -912,21 +886,21 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 .cna-seg-2 { --of: 2; }
 
 .cna-seg button {
-  position: relative;          /* above the red, not under it */
-  min-height: 44px;
+  position: relative;          /* above it, not under it */
+  min-height: 50px;
   padding: 10px 4px;
-  border: 1px solid var(--cna-line);
-  border-radius: 10px;
+  border: none;
+  border-radius: 13px;
   background: transparent;
-  color: var(--cna-ink-soft);
+  color: var(--cna-ink);
 
-  font: 600 var(--t-small)/1.2 var(--cna-font);
+  font: 500 14px/1.2 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 .cna-seg button { transition: color .16s; }
-.cna-seg button.is-on { border-color: transparent; color: var(--cna-accent-ink); }
+.cna-seg button.is-on { font-weight: 600; }
 
 .cna-seg button:focus-visible,
 .cna-btn:focus-visible,
@@ -944,8 +918,7 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
    --------------------------------------------------------------- */
 
 .cna-fold {
-  margin-bottom: 24px;
-  border: 1px solid var(--cna-line);
+  margin-bottom: 16px;
   border-radius: var(--cna-radius);
   background: var(--cna-card);
   overflow: hidden;
@@ -955,7 +928,7 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px;
+  padding: 16px;
   cursor: pointer;
   list-style: none;
   -webkit-tap-highlight-color: transparent;
@@ -966,14 +939,14 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 .cna-fold-title {
   flex: 0 0 auto;
   font-size: var(--t-body);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cna-fold-meta {
   flex: 1 1 auto;
   min-width: 0;
   text-align: right;
-  font-size: var(--t-small);
+  font-size: 15px;
   color: var(--cna-ink-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1025,7 +998,7 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   flex: 1 1 auto;
   min-width: 0;
   font-size: var(--t-body);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .cna-update-state {
@@ -1039,37 +1012,38 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 
 .cna-update-btn {
   flex: 0 0 auto;
-  padding: 8px 14px;
+  padding: 0 16px;
   border: none;
-  border-radius: 9px;
+  border-radius: 22px;
   background: var(--cna-accent);
   color: var(--cna-accent-ink);
-  font: 700 var(--t-small)/1 var(--cna-font);
+  font: 600 15px/1 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    min-height: 44px;
 }
 
 .cna-btn {
   width: 100%;
   padding: 12px;
-  border: 1px solid var(--cna-line);
-  border-radius: 10px;
-  background: transparent;
+  border: none;
+  border-radius: 24px;
+  background: var(--cna-fill);
   color: var(--cna-ink);
-  font: 600 var(--t-small)/1 var(--cna-font);
+  font: 600 15px/1.2 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    min-height: 48px;
 }
 
 .cna-btn[disabled] { opacity: .55; cursor: default; }
 
 /* Backing up: the button thins into the bar that shows how far along it
    is, and comes back green when the files are ready to be saved. */
-#cna-backup-all { position: relative; min-height: 44px; transition: clip-path .22s ease-out; clip-path: inset(0 round 10px); }
+#cna-backup-all { position: relative; transition: clip-path .22s ease-out; clip-path: inset(0 round 24px); }
 .cna-btn-row.is-busy { grid-template-columns: 1fr; }
 .cna-btn-row.is-busy #cna-restore { display: none; }
 #cna-backup-all.is-busy {
-  border-color: transparent;
   background: var(--cna-line);
   color: transparent;
   opacity: 1;
@@ -1085,7 +1059,6 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
   transition: transform .4s ease-out;
 }
 #cna-backup-all.is-ready {
-  border-color: transparent;
   background: var(--cna-good);
   color: var(--cna-card);
   animation: cna-pulse .36s ease-out;
@@ -1110,7 +1083,8 @@ body.cna-editing { -webkit-user-select: none; user-select: none; }
 .cna-btn-slim {
   flex: none;
   width: auto;
-  padding: 8px 14px;
+  padding: 8px 18px;
+    min-height: 44px;
 }
 
 /* The same button, but a link, because it hands over a file and a phone
@@ -1120,11 +1094,11 @@ a.cna-btn-link {
   margin-top: 10px;
   text-align: center;
   text-decoration: none;
-  border-color: var(--cna-accent);
-  color: var(--cna-accent);
-  font-weight: 700;
+  color: var(--cna-red-text);
+  font-weight: 600;
+    padding: 15px 12px;
 }
-a.cna-btn-link:active { background: var(--cna-paper); }
+a.cna-btn-link:active { }
 a.cna-btn-link + a.cna-btn-link { margin-top: 8px; }
 
 /* ---------------------------------------------------------------
@@ -1134,29 +1108,26 @@ a.cna-btn-link + a.cna-btn-link { margin-top: 8px; }
 
 .cna-claim-head {
   margin: 14px 0 2px;
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  font-size: var(--t-small);
+  font-weight: 600;
   color: var(--cna-ink-soft);
 }
 .cna-claim-head:first-child { margin-top: 0; }
 
-.cna-claim { font-weight: 500; }
+.cna-claim { font-weight: 400; }
 .cna-claim span { flex: 1 1 auto; min-width: 0; }
 .cna-claim-value {
   flex: 0 0 auto;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 /* the one that does the thing, rather than the one that changes the
    ticks, so the pair does not read as two equal choices */
 .cna-btn-go {
-  border-color: var(--cna-accent);
   background: var(--cna-accent);
   color: var(--cna-accent-ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .cna-btn-go[disabled] { opacity: .5; }
 
@@ -1219,16 +1190,17 @@ button.cna-todo-row:focus-visible {
   border-bottom: 1px solid var(--cna-line);
 
   font-size: var(--t-body);
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    min-height: 48px;
 }
 
 .cna-check:last-child { border-bottom: none; }
 
 .cna-check input {
   flex: 0 0 auto;
-  width: 20px; height: 20px;
+  width: 22px; height: 22px;
   margin: 0;
   accent-color: var(--cna-accent);
   cursor: pointer;
@@ -1268,7 +1240,7 @@ button.cna-todo-row:focus-visible {
 
 /* A class that sets display beats the browser's own rule for hidden, so
    the window has to be told to stay shut. */
-.cna-modal[hidden] { display: none; }
+.cna-modal[hidden] { display: none; opacity: 0; pointer-events: none; }
 
 .cna-modal {
   position: fixed;
@@ -1279,28 +1251,32 @@ button.cna-todo-row:focus-visible {
   align-items: flex-end;
   justify-content: center;
 
-  padding: 16px;
+  padding: 8px;
   /* The page runs under the notch and the status bar, so a flat 16px is
      not clear of them. The bottom has always allowed for that; the top
      had not, and it only showed once What's new grew tall enough to fill
      the screen and put its cross underneath the clock. */
   padding-top: calc(16px + env(safe-area-inset-top));
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px));
 
   /* Dimmed, not blurred. A blur across the whole screen has to be redrawn
      while a long list scrolls over it, which is what made this window
      stutter on a phone. Two pixels of it was never worth that; the dim is
      a little deeper instead, so the window still lifts off the page. */
-  background: rgba(12, 15, 18, .58);
+  background: rgba(0, 0, 0, .4);
+    transition: opacity .25s, display .3s allow-discrete;
 }
 
-@media (min-height: 640px) {
-  .cna-modal { align-items: center; }
+/* It rises from the bottom, where a thumb is, and leaves the same way. */
+.cna-modal[hidden] .cna-sheet { transform: translateY(100%); }
+@starting-style {
+  .cna-modal { opacity: 0; }
+  .cna-modal .cna-sheet { transform: translateY(100%); }
 }
 
 .cna-sheet {
   width: 100%;
-  max-width: 448px;
+  max-width: 464px;
   /* Measured against the window box above, not vh. Larger text sizes are
      done with zoom on the page, and vh does not scale with it — at Larger
      a 78vh sheet came out taller than the screen and lost its cross off
@@ -1309,11 +1285,11 @@ button.cna-todo-row:focus-visible {
 
   display: flex;
   flex-direction: column;
-
-  border: 1px solid var(--cna-line);
-  border-radius: 16px;
+  border-radius: 32px;
   background: var(--cna-card);
-  box-shadow: 0 8px 40px rgba(12, 15, 18, .28);
+  box-shadow: var(--cna-float);
+    overflow: hidden;
+    transition: transform .3s cubic-bezier(.2, .8, .3, 1);
 }
 
 .cna-sheet:focus { outline: none; }
@@ -1323,19 +1299,18 @@ button.cna-todo-row:focus-visible {
   align-items: center;
   gap: 12px;
 
-  padding: 14px 12px 12px 16px;
-  border-bottom: 1px solid var(--cna-line);
+  padding: 14px 14px 8px 20px;
 }
 
 /* The round button is normally pinned to the corner of the home or
    settings header. In here it is one item in a row, so it sits where the
    row puts it. Without this it escapes to the corner of the screen. */
-.cna-sheet-head .cna-gear { position: static; }
+.cna-sheet-head .cna-gear { position: static; background: var(--cna-fill); }
 
 .cna-sheet-head h2 {
   flex: 1 1 auto;
   margin: 0;
-  font-size: var(--t-title);
+  font-size: 22px;
   font-weight: 700;
 }
 
@@ -1347,23 +1322,21 @@ button.cna-todo-row:focus-visible {
   /* Reaching the end of this list stops there, rather than carrying on
      into the page behind it and dragging the whole screen about. */
   overscroll-behavior: contain;
-  padding: 4px 16px 16px;
+  padding: 4px 20px 20px;
 }
 
 /* one release, newest first */
 .cna-news-when {
   margin: 16px 0 0;
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-size: var(--t-small);
+  font-weight: 400;
   color: var(--cna-ink-soft);
 }
 
 .cna-news-what {
   margin: 4px 0 0;
   font-size: var(--t-body);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cna-news-points {
@@ -1373,8 +1346,8 @@ button.cna-todo-row:focus-visible {
 
 .cna-news-points li {
   margin: 4px 0;
-  font-size: var(--t-small);
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--cna-ink-soft);
 }
 
@@ -1387,7 +1360,7 @@ button.cna-todo-row:focus-visible {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(72px + env(safe-area-inset-bottom));
+  bottom: calc(24px + env(safe-area-inset-bottom));
   max-width: 448px;
   margin: 0 auto;
   z-index: 2147483000;
@@ -1396,13 +1369,13 @@ button.cna-todo-row:focus-visible {
   align-items: center;
   gap: 12px;
 
-  padding: 11px 12px 11px 16px;
-  border-radius: 12px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 28px;
   background: var(--cna-accent);
   color: var(--cna-accent-ink);
-  box-shadow: var(--cna-shadow);
+  box-shadow: var(--cna-float);
 
-  font: 700 var(--t-small)/1.35 var(--cna-font);
+  font: 600 15px/1.35 var(--cna-font);
 }
 
 .cna-update-bar span { flex: 1; }
@@ -1421,16 +1394,15 @@ button.cna-todo-row:focus-visible {
   align-items: center;
   gap: 4px;
 
-  padding: 4px 4px 4px 16px;
-  border: 1px solid var(--cna-line);
-  border-radius: 12px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 28px;
   background: var(--cna-band-quiet);
   color: #FFFFFF;
-  box-shadow: var(--cna-shadow);
-  font: 600 var(--t-body)/1.35 var(--cna-font);
+  box-shadow: var(--cna-float);
+  font: 600 15px/1.35 var(--cna-font);
 }
 /* room for "Update ready" when both are up */
-body:has(.cna-update-bar) .cna-said-bar { bottom: calc(136px + env(safe-area-inset-bottom)); }
+body:has(.cna-update-bar) .cna-said-bar { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .cna-said-bar span { flex: 1; padding: 8px 0; }
 .cna-said-bar button {
   flex: 0 0 auto;
@@ -1438,7 +1410,7 @@ body:has(.cna-update-bar) .cna-said-bar { bottom: calc(136px + env(safe-area-ins
   min-height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 22px;
   background: none;
   color: inherit;
   font: inherit;
@@ -1450,12 +1422,22 @@ body:has(.cna-update-bar) .cna-said-bar { bottom: calc(136px + env(safe-area-ins
 
 .cna-update-bar button {
   flex: 0 0 auto;
-  padding: 7px 14px;
+  padding: 0 18px;
   border: none;
-  border-radius: 8px;
+  border-radius: 22px;
   background: var(--cna-accent-ink);
   color: var(--cna-accent);
-  font: 700 var(--t-small)/1 inherit;
+  font: 600 15px/1 var(--cna-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+    min-height: 44px;
+}
+
+/* ---- movement: everything answers the moment it is touched ---- */
+.cna-btn, .cna-update-btn, .cna-claims-open, .cna-gear, .cna-cal-nav button { transition: transform .12s ease-out; }
+.cna-btn:active, .cna-update-btn:active, .cna-claims-open:active, .cna-cal-nav button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .cna-sheet, .cna-btn, .cna-update-btn, .cna-claims-open, .cna-gear, .cna-cal-nav button { transition: none; }
+  .cna-modal[hidden] .cna-sheet { transform: none; }
+  .cna-btn:active, .cna-update-btn:active, .cna-claims-open:active, .cna-gear:active, .cna-cal-nav button:active { transform: none; }
 }

@@ -1809,7 +1809,10 @@
     var box = document.getElementById("cna-modal");
     if (!box || box.hidden) return;
     box.hidden = true;
-    document.getElementById("cna-modal-body").textContent = "";
+    /* emptied once it has slid away, so nothing jumps on the way out */
+    setTimeout(function () {
+      if (box.hidden) document.getElementById("cna-modal-body").textContent = "";
+    }, 350);
     if (modalOpener) { try { modalOpener.focus(); } catch (e) {} }
     modalOpener = null;
   }
@@ -1834,6 +1837,18 @@
      ------------------------------------------------------------------ */
 
   var RELEASES = [
+    {
+      when: "30 December 2026",
+      what: "A cleaner look, everywhere",
+      points: [
+        "The main page and four apps have a new look: soft panels, clearer lettering and bigger buttons.",
+        "Each app icon now wears the colour its days have on the calendar. Yellow for driving, green for overtime, purple for taxi, pink for mileage, red for overseas.",
+        "What you are owed is still first. The Mark claimed button is red while something is waiting and grey when nothing is.",
+        "Press Save while a screenshot is still loading and the app now waits for it. Before, the claim could be saved without its picture.",
+        "Everything works as before and your records have not been touched.",
+        "Settings \u2192 App updates brings the new look to each app."
+      ]
+    },
     {
       when: "30 December 2026",
       what: "OT hours follow the date",

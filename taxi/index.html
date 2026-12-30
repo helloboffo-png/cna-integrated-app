@@ -21,7 +21,7 @@
      this points at its manifest rather than declaring another. -->
 <link rel="manifest" href="../manifest.json">
 <link rel="stylesheet" href="../shell.css">
-<meta name="theme-color" content="#171B20">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Taxi Claims">
@@ -34,34 +34,38 @@
      accent is this app's own, matching the purple of its rides on the home
      screen calendar, so a purple dot and this app read as the same thing. */
   :root {
-    --paper: #F4F5F2; --card: #FFFFFF; --ink: #22282E; --ink-soft: #5B646D;
-    --line: #DDE1DC; --accent: #7B45B0; --accent-ink: #FFFFFF;
-    --good: #3E9B6B; --good-soft: #E3F1E9; --danger: #C9553D;
-    --plate-bg: #22282E; --plate-ink: #F5F6F4; --tab-bg: #FFFFFF;
-    --shadow: 0 1px 3px rgba(30,36,42,.08), 0 4px 14px rgba(30,36,42,.06);
+    --paper: #F2F2F7; --card: #FFFFFF; --ink: #000000; --ink-soft: #5C5C62;
+    --line: #D9D9DE; --accent: #7B45B0; --accent-ink: #FFFFFF;
+    --good: #2A7750; --good-soft: #E3F1E9; --danger: #B93A22;
+    --plate-bg: #22282E; --plate-ink: #F5F6F4; --tab-bg: rgba(255, 255, 255, .74);
+    --shadow: none;
+    color-scheme: light; --fill: #EBEBF0; --lift: #FFFFFF; --edge: rgba(255, 255, 255, .8);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #171B20; --card: #21262D; --ink: #E9ECEE; --ink-soft: #9AA4AD;
-      --line: #333B44; --accent: #B07FE0; --accent-ink: #1A0A2B;
+      --paper: #000000; --card: #1C1C1E; --ink: #FFFFFF; --ink-soft: #A1A1A8;
+      --line: #38383A; --accent: #B07FE0; --accent-ink: #1A0A2B;
       --good: #52B983; --good-soft: #22352B; --danger: #E07A63;
-      --plate-bg: #F0F1EE; --plate-ink: #22282E; --tab-bg: #21262D;
-      --shadow: 0 1px 3px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.25);
+      --plate-bg: #F0F1EE; --plate-ink: #22282E; --tab-bg: rgba(44, 44, 46, .74);
+      --shadow: none;
+      color-scheme: dark; --fill: #2C2C2E; --lift: #636366; --edge: rgba(255, 255, 255, .14);
     }
   }
   :root[data-theme="light"] {
-    --paper: #F4F5F2; --card: #FFFFFF; --ink: #22282E; --ink-soft: #5B646D;
-    --line: #DDE1DC; --accent: #7B45B0; --accent-ink: #FFFFFF;
-    --good: #3E9B6B; --good-soft: #E3F1E9; --danger: #C9553D;
-    --plate-bg: #22282E; --plate-ink: #F5F6F4; --tab-bg: #FFFFFF;
-    --shadow: 0 1px 3px rgba(30,36,42,.08), 0 4px 14px rgba(30,36,42,.06);
+    --paper: #F2F2F7; --card: #FFFFFF; --ink: #000000; --ink-soft: #5C5C62;
+    --line: #D9D9DE; --accent: #7B45B0; --accent-ink: #FFFFFF;
+    --good: #2A7750; --good-soft: #E3F1E9; --danger: #B93A22;
+    --plate-bg: #22282E; --plate-ink: #F5F6F4; --tab-bg: rgba(255, 255, 255, .74);
+    --shadow: none;
+    color-scheme: light; --fill: #EBEBF0; --lift: #FFFFFF; --edge: rgba(255, 255, 255, .8);
   }
   :root[data-theme="dark"] {
-    --paper: #171B20; --card: #21262D; --ink: #E9ECEE; --ink-soft: #9AA4AD;
-    --line: #333B44; --accent: #B07FE0; --accent-ink: #1A0A2B;
+    --paper: #000000; --card: #1C1C1E; --ink: #FFFFFF; --ink-soft: #A1A1A8;
+    --line: #38383A; --accent: #B07FE0; --accent-ink: #1A0A2B;
     --good: #52B983; --good-soft: #22352B; --danger: #E07A63;
-    --plate-bg: #F0F1EE; --plate-ink: #22282E; --tab-bg: #21262D;
-    --shadow: 0 1px 3px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.25);
+    --plate-bg: #F0F1EE; --plate-ink: #22282E; --tab-bg: rgba(44, 44, 46, .74);
+    --shadow: none;
+    color-scheme: dark; --fill: #2C2C2E; --lift: #636366; --edge: rgba(255, 255, 255, .14);
   }
 
   * { box-sizing: border-box; }
@@ -70,97 +74,100 @@
     background: var(--paper); color: var(--ink);
     /* Inter Tight is served from this site by the container's stylesheet,
        not fetched from Google. The phone's own font stays behind it. */
-    font: 16px/1.5 "Inter Tight", -apple-system, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Inter Tight", "Segoe UI", sans-serif;
     min-height: 100vh;
   }
   .app {
     max-width: 480px; margin: 0 auto;
-    padding: calc(20px + env(safe-area-inset-top)) 16px calc(84px + env(safe-area-inset-bottom));
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom));
   }
-  header.top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
-  header.top h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
-  header.top .date-line { font-size: 13px; color: var(--ink-soft); }
+  header.top { display: block; margin-bottom: 16px; }
+  header.top h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin: 0; line-height: 1.2; }
+  header.top .date-line { font-size: 15px; color: var(--ink-soft); }
 
   .card {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; box-shadow: var(--shadow);
-    padding: 16px; margin-bottom: 14px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 18px 16px; margin-bottom: 16px;
   }
   .card h2 {
-    margin: 0 0 4px; font-size: 12px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft);
+    margin: 0 0 4px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+    line-height: 1.3;
   }
-  .card .hint { font-size: 13px; color: var(--ink-soft); margin: 0 0 12px; }
+  .card .hint { font-size: 15px; color: var(--ink-soft); margin: 0 0 12px; line-height: 1.4; }
 
-  label.field { display: block; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin: 12px 0 4px; }
-  input[type="date"], input[type="number"], input[type="text"], select {
+  label.field { display: block; font-size: 15px; font-weight: 400; color: var(--ink-soft); margin: 16px 0 6px; }
+  input[type="date"], input[type="month"], input[type="number"], input[type="text"], select {
     width: 100%; max-width: 100%; box-sizing: border-box;
-    font: inherit; color: var(--ink); background: var(--paper);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    font: inherit; color: var(--ink); background: var(--fill);
+    border: none; border-radius: 14px; padding: 12px 14px;
+    min-height: 48px;
+    font-size: 17px;
   }
   input:focus-visible, button:focus-visible, select:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
   /* iOS renders its native date control wider than the box it is given
      and lets it spill past the card; this clips it back. */
-  .field-clip { overflow: hidden; border-radius: 10px; }
+  .field-clip { overflow: hidden; border-radius: 14px; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
   #taxi-month, #month-pick { margin: 8px 0 10px; font-weight: 600; }
 
   button.primary {
     width: 100%; margin-top: 16px;
-    font: inherit; font-weight: 700; font-size: 16px;
+    font: inherit; font-weight: 600; font-size: 17px;
     background: var(--accent); color: var(--accent-ink);
-    border: none; border-radius: 12px; padding: 13px; cursor: pointer;
+    border: none; border-radius: 25px; padding: 12px; cursor: pointer;
+    min-height: 50px;
   }
-  button.primary:active { filter: brightness(0.95); }
   button.secondary {
-    font: inherit; font-weight: 600; font-size: 14px;
-    background: transparent; color: var(--ink);
-    border: 1px solid var(--line); border-radius: 10px;
-    padding: 9px 14px; cursor: pointer;
+    font: inherit; font-weight: 600; font-size: 15px;
+    background: var(--fill); color: var(--ink);
+    border: none; border-radius: 22px;
+    padding: 10px 16px; cursor: pointer;
+    min-height: 44px;
   }
-  button.secondary.danger { color: var(--danger); border-color: var(--danger); }
+  button.secondary.danger { color: var(--danger); }
   .btn-row { display: flex; gap: 10px; margin-top: 12px; }
   .btn-row button { flex: 1; }
 
   .status-banner {
     display: flex; align-items: center; gap: 10px;
     background: var(--good-soft); color: var(--good);
-    border-radius: 10px; padding: 10px 12px;
-    font-size: 14px; font-weight: 600; margin-bottom: 12px;
+    border-radius: 18px; padding: 12px 16px;
+    font-size: 15px; font-weight: 600; margin-bottom: 12px;
   }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; }
 
   .carry-banner {
     background: color-mix(in srgb, var(--accent) 16%, var(--card));
-    border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
-    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px;
+    border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; font-size: 15px;
   }
   .carry-banner p { margin: 0 0 10px; }
-  .carry-banner button { padding: 8px 14px; }
+  .carry-banner button { padding: 10px 16px; }
 
   /* ---- photo ---- */
   .photo-add {
     width: 100%;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    background: var(--paper); border: 1.5px dashed var(--line);
-    border-radius: 12px; padding: 20px 12px;
-    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft);
+    background: var(--fill); border: none;
+    border-radius: 16px; padding: 20px 12px;
+    font: inherit; font-size: 15px; font-weight: 600; color: var(--ink);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
+    min-height: 60px;
   }
   .photo-prev { display: flex; gap: 12px; align-items: flex-start; }
   .photo-prev img {
     width: 74px; height: 94px; object-fit: cover;
-    border-radius: 10px; border: 1px solid var(--line);
+    border-radius: 14px;
     background: var(--paper); cursor: zoom-in; flex: none;
   }
   .photo-prev .btn-row { margin-top: 0; flex-direction: column; }
 
   /* ---- receipt list ---- */
   .ride-month {
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    font-size: 13px; font-weight: 600;
     color: var(--ink-soft); padding: 14px 2px 4px; border-bottom: 1px solid var(--line);
   }
   .ride-month:first-child { padding-top: 4px; }
@@ -168,8 +175,8 @@
   .ride:last-child { border-bottom: none; }
   .ride-thumb {
     width: 44px; height: 56px; flex: none;
-    border-radius: 8px; border: 1px solid var(--line);
-    object-fit: cover; background: var(--paper); cursor: zoom-in;
+    border-radius: 10px;
+    object-fit: cover; background: var(--fill); cursor: zoom-in;
   }
   .ride-thumb.none {
     display: flex; align-items: center; justify-content: center;
@@ -177,9 +184,9 @@
     cursor: default; text-align: center; line-height: 1.2;
   }
   .ride-main { flex: 1; min-width: 0; }
-  .ride-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .ride-amt { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .ride-sub { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ride-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ride-amt { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ride-sub { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ride-acts { display: flex; gap: 16px; margin-top: 6px; }
   .ride-acts button {
     font: inherit; font-size: 12px; font-weight: 600;
@@ -187,31 +194,32 @@
   }
   .ride-acts button.danger { color: var(--danger); }
   .tag {
-    flex: none; font: inherit; font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.06em;
-    border: none; border-radius: 999px; padding: 4px 9px;
+    flex: none; font: inherit; font-size: 13px; font-weight: 600;
+    border: none; border-radius: 999px; padding: 5px 11px;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
+    position: relative;
   }
   .tag.done { background: var(--good-soft); color: var(--good); }
   .tag.todo { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); }
 
   /* ---- month ---- */
-  .stat-row { display: flex; gap: 10px; margin: 12px 0 0; }
-  .stat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .stat .n { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .stat .l { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-soft); }
+  .stat-row { display: flex; gap: 10px; margin: 12px 0 0; flex-wrap: wrap; }
+  .stat { flex: 1 1 auto; background: var(--fill); border-radius: 16px; padding: 10px 12px; }
+  .stat .n { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat .l { font-size: 13px; font-weight: 400; color: var(--ink-soft); }
 
   .tbl-wrap { overflow-x: auto; margin-top: 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em;
-    color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line);
+    text-align: left; font-size: 12px;
+    color: var(--ink-soft); padding: 6px 4px; border-bottom: 1px solid var(--line);
+    font-weight: 400;
   }
-  td { padding: 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  td { padding: 9px 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: none; }
   td.num, th.num { text-align: right; }
-  .totals-line { margin-top: 10px; font-size: 14px; }
-  .empty { color: var(--ink-soft); font-size: 14px; text-align: center; padding: 18px 0; }
+  .totals-line { margin-top: 10px; font-size: 15px; }
+  .empty { color: var(--ink-soft); font-size: 15px; text-align: center; padding: 18px 0; }
 
   /* ---- settings sections ---- */
   details.sec { padding: 0; }
@@ -220,9 +228,9 @@
     padding: 15px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   details.sec > summary::-webkit-details-marker { display: none; }
-  details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
-  .sec-title { flex: 1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink); }
-  .sec-meta { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 24px; }
+  .sec-title { flex: 1; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .sec-meta { font-size: 15px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .chev {
     flex: none; width: 8px; height: 8px; margin: -3px 2px 0 0;
     border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
@@ -234,43 +242,52 @@
 
   /* ---- tabs ---- */
   nav.tabs {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    background: var(--tab-bg); border-top: 1px solid var(--line);
-    display: flex; max-width: 480px; margin: 0 auto;
-    padding-bottom: env(safe-area-inset-bottom);
+    position: fixed; bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px)); left: 12px; right: 12px;
+    background: var(--tab-bg);
+    display: flex; max-width: 456px; margin: 0 auto;
+    padding: 4px;
+    border: 1px solid var(--edge);
+    border-radius: 32px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .16);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    z-index: 8;
   }
   nav.tabs button {
-    flex: 1; font: inherit; font-size: 11px; font-weight: 600;
-    background: none; border: none; color: var(--ink-soft);
-    padding: 9px 0 10px; cursor: pointer;
+    flex: 1; font: inherit; font-size: 11px; font-weight: 500;
+    background: none; border: none; color: var(--ink);
+    padding: 7px 0 5px; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border-radius: 28px;
   }
-  nav.tabs button.active { color: var(--ink); }
+  nav.tabs button.active { font-weight: 600; background: color-mix(in srgb, var(--accent) 24%, transparent); }
   nav.tabs button svg { width: 22px; height: 22px; display: block; }
-  nav.tabs button.active .ico-bar { background: var(--accent); }
-  .ico-bar { width: 22px; height: 3px; border-radius: 2px; background: transparent; margin-top: 2px; }
+  .ico-bar { display: none; }
   /* Home rides in the same row as the tabs but leaves the app instead of
      switching screens, so it is a link and carries its own copy of the tab
      styling. It never lights up — you are never "on" Home while you are in
-     here. The empty bar keeps its label sitting on the same line as the
-     others. */
+     here. */
   nav.tabs a.tab-home {
     flex: 1;
-    font: inherit; font-size: 11px; font-weight: 600;
-    color: var(--ink-soft);
-    padding: 9px 0 10px;
+    font: inherit; font-size: 11px; font-weight: 500;
+    color: var(--ink);
+    padding: 7px 0 5px;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
+    border-radius: 28px;
   }
   nav.tabs a.tab-home svg { width: 22px; height: 22px; display: block; }
   nav.tabs a.tab-home:active { opacity: .6; }
   nav.tabs a.tab-home:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  /* A 320px phone splits six tabs into 53px each, which the word "Settings"
-     fills to the pixel. Drop the label a notch there so nothing sits on the
-     screen edge. */
+  /* Narrow phones: give the bar nearly the whole width, and the longest
+     labels a little less, so none of them touch. */
+  @media (max-width: 389px) {
+    nav.tabs { left: 6px; right: 6px; }
+    nav.tabs button, nav.tabs a.tab-home { letter-spacing: -.02em; }
+  }
   @media (max-width: 359px) {
-    nav.tabs button, nav.tabs a.tab-home { font-size: 10px; }
+    nav.tabs button, nav.tabs a.tab-home { font-size: 10px; letter-spacing: -.04em; }
   }
 
   .screen { display: none; }
@@ -300,7 +317,7 @@
   .rowmenu-dots svg { width: 20px; height: 20px; fill: currentColor; }
   .rowmenu-pop {
     position: absolute; right: 0; top: calc(100% - 4px); z-index: 5; width: 176px; padding: 5px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
     box-shadow: 0 10px 32px rgba(0, 0, 0, .28);
     transform-origin: calc(100% - 22px) 0; transform: scale(.6); opacity: 0; visibility: hidden;
     transition: transform .16s cubic-bezier(.2, .9, .3, 1.1), opacity .1s, visibility 0s .16s;
@@ -309,8 +326,8 @@
   .rowmenu.open .rowmenu-pop { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
   .rowmenu-pop button {
     display: block; position: relative; overflow: hidden; width: 100%; height: 44px; padding: 0 12px;
-    font: inherit; font-size: 15px; font-weight: 600; text-align: left; color: var(--ink);
-    background: none; border: none; border-radius: 9px; cursor: pointer;
+    font: inherit; font-size: 17px; font-weight: 400; text-align: left; color: var(--ink);
+    background: none; border: none; border-radius: 15px; cursor: pointer;
     -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
     -webkit-user-select: none; user-select: none;
   }
@@ -329,50 +346,79 @@
 
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(96px + env(safe-area-inset-bottom));
     background: var(--ink); color: var(--paper);
-    font-size: 14px; font-weight: 600;
-    border-radius: 999px; padding: 9px 18px;
+    font-size: 15px; font-weight: 600;
+    border-radius: 24px; padding: 11px 20px;
     opacity: 0; pointer-events: none; transition: opacity .25s;
     max-width: 90vw; text-align: center; z-index: 10;
+    width: max-content;
   }
   .toast.show { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 
   .overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    position: fixed; inset: 0; background: rgba(0, 0, 0, .4);
     display: flex; align-items: center; justify-content: center;
     padding: 20px; z-index: 20;
+    transition: opacity .2s, display .2s allow-discrete;
   }
-  .overlay[hidden] { display: none; }
+  .overlay[hidden] { display: none; opacity: 0; pointer-events: none; }
   .modal {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: 16px; box-shadow: var(--shadow);
-    width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; padding: 18px;
+    background: var(--card);
+    border-radius: 28px; box-shadow: var(--shadow);
+    width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; padding: 20px;
+    transition: transform .28s cubic-bezier(.2, .8, .3, 1);
   }
-  .modal h3 { margin: 0 0 10px; font-size: 16px; }
-  .modal .hint { font-size: 12px; color: var(--ink-soft); margin: 8px 0 0; }
+  .modal h3 { margin: 0 0 10px; font-size: 20px; font-weight: 600; }
+  .modal .hint { font-size: 13px; color: var(--ink-soft); margin: 8px 0 0; }
   .modal textarea {
     width: 100%; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    color: var(--ink); background: var(--paper);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: none;
+    color: var(--ink); background: var(--fill); border-radius: 14px; padding: 10px; resize: none;
+    border: none;
   }
   .modal img#modal-img {
     width: 100%; height: auto; display: block;
-    border-radius: 10px; border: 1px solid var(--line); background: var(--paper);
+    border-radius: 14px; background: var(--paper);
   }
 
   /* an entry brought back after leaving it half-typed */
   .draft-note {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    margin: 0 0 14px; padding: 4px 4px 4px 14px;
-    border: 1px solid var(--line); border-radius: 10px;
-    font-size: 13px; font-weight: 600; color: var(--ink);
+    margin: 0 0 14px; padding: 4px 4px 4px 14px; border-radius: 14px;
+    font-size: 15px; font-weight: 400; color: var(--ink);
+    background: var(--fill);
   }
   .draft-note button {
     flex: 0 0 auto; min-height: 44px; padding: 0 12px;
     border: 0; background: none; color: var(--ink);
     font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+
+  /* the button that says "to claim" stays small to look at, but takes a
+     full fingertip */
+  .tag::after { content: ""; position: absolute; inset: -9px -8px; }
+
+  /* white on a coloured note, where grey would look muddy */
+  .carry-banner button.secondary { background: var(--card); }
+
+  /* ---- movement ----
+     Everything answers the moment it is touched. The question box grows
+     in and goes back out the same way. */
+  button.primary, button.secondary, .route-btn, .photo-add, .tag { transition: transform .12s ease-out, background .16s, color .16s; }
+  button.primary:active, button.secondary:active, .route-btn:active, .photo-add:active, .tag:active { transform: scale(.97); }
+  .overlay[hidden] .modal { transform: scale(.94); }
+  @starting-style {
+    .overlay { opacity: 0; }
+    .overlay .modal { transform: scale(.94); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .modal, button.primary, button.secondary, .route-btn, .photo-add, .tag { transition: none; }
+    button:active { transform: none !important; }
+  }
+  /* solid instead of see-through, for anyone whose phone asks for it */
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    nav.tabs { background: var(--card); border-color: var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 </style>
 </head>
@@ -419,7 +465,7 @@
       <button class="secondary" id="cancel-ride" style="width:100%; margin-top:8px; display:none;">Cancel edit</button>
     </div>
 
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.3</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">Taxi Claims · v2.4</p>
   </section>
 
   <!-- ============ RECEIPTS ============ -->
@@ -1054,6 +1100,7 @@
   function resetForm() {
     editingId = null;
     formPhoto = null;
+    photoBusy = 0;
     formPhotoHas = false;
     draftPhotoDue = false;
     $("ride-date").value = todayISO();
@@ -1070,6 +1117,7 @@
   function loadRide(r) {
     editingId = r.id;
     formPhoto = null;
+    photoBusy = 0;
     formPhotoHas = !!r.photo;
     draftPhotoDue = false;
     $("ride-date").value = r.date;
@@ -1089,6 +1137,9 @@
   var DRAFT_KEY = "taxiclaims.draft.v1", DRAFT_PHOTO = "draft";
   var draftReady = false, draftKept = false;
   var draftPhotoDue = false, draftPhotoKept = false;
+  /* Which picked screenshot is still being prepared, 0 when none. Save waits
+     for it, and one that turns up after the form has moved on is dropped. */
+  var photoBusy = 0, photoTurn = 0;
   var formStart = "";          /* what a ride opened for editing held */
 
   function formNow() {
@@ -1220,7 +1271,10 @@
     if (!f) return;
     if (!/^image\//.test(f.type)) { toast("Pick an image file"); return; }
     toast("Processing screenshot…");
+    var turn = photoBusy = ++photoTurn;
     shrinkImage(f, function (blob) {
+      if (turn !== photoBusy) return;
+      photoBusy = 0;
       if (!blob) { toast("Couldn't read that image"); return; }
       formPhoto = blob;
       formPhotoHas = false;
@@ -1245,7 +1299,7 @@
   };
 
   $("save-ride").addEventListener("click", function () {
-    if (draftPhotoDue) { toast("One moment, the screenshot is still opening"); return; }
+    if (draftPhotoDue || photoBusy) { toast("One moment, the screenshot is still opening"); return; }
     var date = $("ride-date").value;
     if (!date) { toast("Pick a date first"); return; }
     var amtRaw = $("ride-amount").value.trim();
@@ -1849,8 +1903,13 @@
     $("modal-img").removeAttribute("src");
     $("modal-actions").textContent = "";
     $("modal-hint").textContent = "";
+    $("modal-close").style.display = "";
   }
-  function closeModal() { overlay.hidden = true; resetModal(); }
+  /* Emptied once it has faded, so nothing jumps on the way out */
+  function closeModal() {
+    overlay.hidden = true;
+    setTimeout(function () { if (overlay.hidden) resetModal(); }, 250);
+  }
   $("modal-close").addEventListener("click", closeModal);
   overlay.addEventListener("click", function (ev) { if (ev.target === overlay) closeModal(); });
   document.addEventListener("keydown", function (ev) {
@@ -1868,6 +1927,7 @@
     go.addEventListener("click", function () { closeModal(); opts.onConfirm(); });
     var no = el("button", "secondary", "Cancel");
     no.addEventListener("click", closeModal);
+    $("modal-close").style.display = "none";   /* Cancel already says it */
     acts.appendChild(no);
     /* an optional safer choice, offered before the destructive one so the
        row reads left to right from least to most damaging */

@@ -1,10 +1,10 @@
 {
   "id": "otlog",
   "name": "OT Tracker",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "build": 1,
   "date": "2026-12-30",
-  "notes": "Changing the date keeps the hours you typed.",
+  "notes": "A cleaner look with bigger buttons.",
   "files": [
     "index.html"
   ]

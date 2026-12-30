@@ -5,7 +5,7 @@
 <title>CNA Integrated App</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Work apps for the crew — vehicle and overtime logging, overseas OT forms.">
-<meta name="theme-color" content="#171B20">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- What iPhone writes under the icon. Short on purpose: anything
@@ -37,6 +37,7 @@
         </svg>
       </button>
     </div>
+    <div class="cna-owe">
     <div aria-live="polite">
       <p class="cna-owed" id="cna-owed"></p>
       <p class="cna-owed-sub" id="cna-owed-sub"></p>
@@ -44,6 +45,7 @@
     <!-- Always here, so ticking off what has gone through the portal
          never depends on the figure above being right. -->
     <button class="cna-claims-open" id="cna-claims-open" type="button">Mark claimed</button>
+    </div>
   </header>
 
   <!-- Filled in from the small summary each app leaves for the home

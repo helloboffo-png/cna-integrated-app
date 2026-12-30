@@ -1,10 +1,10 @@
 {
   "id": "taxi",
   "name": "Taxi Claims",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "build": 1,
   "date": "2026-12-30",
-  "notes": "A half-typed entry is kept until you save it.",
+  "notes": "A cleaner look with bigger buttons.",
   "files": [
     "index.html"
   ]
