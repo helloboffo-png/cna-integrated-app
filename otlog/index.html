@@ -492,7 +492,7 @@
       <button class="primary" id="save-entry">Save this day</button>
     </div>
 
-    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">OT Tracker · v2.6</p>
+    <p class="hint" style="text-align:center; margin: 2px 0 0; font-size:13px; color:var(--ink-soft)">OT Tracker · v2.6.1</p>
   </section>
 
   <!-- ============ HISTORY ============ -->
@@ -1282,6 +1282,25 @@
   $("log-date").addEventListener("change", function () {
     var v = $("log-date").value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { $("log-date").value = formDate; return; }
+    /* Hours typed before the date was put right belong to the new date. A
+       day that already has hours shows its own, and only after asking. */
+    var typed = formIsDirty() && currentHours() > 0;
+    if (typed && !db.entries[v] && !db.entries[formDate]) {
+      formDate = v;
+      renderLiveCalc();
+      return;
+    }
+    if (typed) {
+      $("log-date").value = formDate;
+      confirmDialog({
+        title: "Leave these hours?",
+        message: "The " + hoursStr(currentHours()) + "h for " + fmt(formDate) + " is not saved. Going to " +
+                 fmt(v) + (db.entries[v] ? ", which already has " + hoursStr(db.entries[v].ot) + "h," : "") + " loses it.",
+        confirmLabel: "Leave",
+        onConfirm: function () { loadEntryIntoForm(v); keepDraft(); }
+      });
+      return;
+    }
     loadEntryIntoForm(v);
   });
 

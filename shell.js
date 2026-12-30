@@ -1836,6 +1836,15 @@
   var RELEASES = [
     {
       when: "30 December 2026",
+      what: "OT hours follow the date",
+      points: [
+        "Change the date after typing your hours and they stay, day type too. Before, they went back to 0.",
+        "If that date already has hours, the app asks before anything you typed is lost.",
+        "Settings \u2192 App updates brings this to OT Tracker."
+      ]
+    },
+    {
+      when: "30 December 2026",
       what: "Nothing you type gets lost",
       points: [
         "Leave an app half-way through an entry and it is still there when you come back, screenshot included. Start fresh clears it. A vehicle or OT hours are kept for 12 hours.",
